@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة ومتابعة الكيماويات — محطة تحلية مياه البحر بالكيلو 17 (العريش)</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #0f4c81;
+    --primary-light: #1e6bb8;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --ok-bg: #dcfce7; --ok-txt: #166534;
+    --low-bg: #fef9c3; --low-txt: #854d0e;
+    --re-bg: #fee2e2; --re-txt: #991b1b;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header {
+    background: linear-gradient(135deg, #0b3559, #0f4c81);
+    color: #fff; padding: 16px 24px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  header h1 { margin: 0; font-size: 1.25rem; }
+  header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.85; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn {
+    padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer;
+    font-size: 0.88rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+    transition: 0.2s;
+  }
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-info { background: #0284c7; color: #fff; }
+  .btn-info:hover { background: #0369a1; }
+  .btn-warn { background: #d97706; color: #fff; }
+  .btn-warn:hover { background: #b45309; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-secondary { background: #e2e8f0; color: #1e293b; }
+  .btn-secondary:hover { background: #cbd5e1; }
+
+  nav {
+    background: #fff; border-bottom: 1px solid var(--border);
+    padding: 0 24px; display: flex; gap: 4px; overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 12px 18px; border: none; background: transparent; cursor: pointer;
+    font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent;
+    white-space: nowrap; font-size: 0.92rem;
+  }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  main { padding: 16px 18px; max-width: 100%; margin: 0 auto; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px; margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: var(--card); border-radius: 10px; padding: 16px;
+    border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .kpi-card .label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+  .kpi-card .val { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
+
+  .card {
+    background: var(--card); border-radius: 10px; padding: 18px;
+    border: 1px solid var(--border); margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card h2 { margin: 0 0 14px; font-size: 1.05rem; color: var(--primary); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+  th, td { padding: 6px 6px; border-bottom: 1px solid #e2e8f0; text-align: center; }
+  th { background: #f8fafc; font-weight: 700; color: #334155; position: sticky; top: 0; font-size: 0.78rem; line-height: 1.25; }
+  tr:hover td { background: #f8fafc; }
+  .nowrap { white-space: nowrap; }
+
+  .badge { padding: 3px 8px; border-radius: 999px; font-weight: 700; font-size: 0.73rem; display: inline-block; white-space: nowrap; }
+  .badge-ok { background: var(--ok-bg); color: var(--ok-txt); }
+  .badge-low { background: var(--low-bg); color: var(--low-txt); }
+  .badge-re { background: var(--re-bg); color: var(--re-txt); }
+
+  .form-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px; align-items: end;
+  }
+  .form-group label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem;
+  }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary); }
+
+  .alert {
+    padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 0.88rem; display: none;
+  }
+  .alert-success { background: var(--ok-bg); color: var(--ok-txt); border: 1px solid #86efac; }
+  .alert-warn { background: var(--low-bg); color: var(--low-txt); border: 1px solid #fde047; }
+  .offline-note {
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+    padding: 10px 14px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>محطة تحلية مياه البحر بالكيلو 17 — العريش (100,000 م³/يوم)</h1>
+    <p>نظام إدارة الاستهلاك اليومي والمخزون وتوريدات الكيماويات | Plant Manager: Eng. Islam Elgendy &nbsp;<span id="cloudSyncBadge" style="background:#334155;color:#fff;padding:2px 10px;border-radius:999px;font-size:0.78rem;font-weight:700;">⏳ جاري الاتصال بالسيرفر السحابي...</span></p>
+  </div>
+  <div class="toolbar">
+    <label class="btn btn-info" style="margin:0;">
+      📥 استيراد من شيت الإنتاج اليومي (.xlsx)
+      <input type="file" id="importDailyFile" accept=".xlsx,.xls" style="display:none" onchange="handleImportDaily(event)">
+    </label>
+    <button class="btn btn-success" onclick="exportFullExcel()">📤 تصدير Excel كامل (.xlsx)</button>
+    <button class="btn btn-secondary" onclick="backupJSON()">💾 حفظ نسخة احتياطية</button>
+    <label class="btn btn-warn" style="margin:0;cursor:pointer;">
+      📂 استعادة نسخة احتياطية (.json)
+      <input type="file" id="restoreBackupFile" accept=".json" style="display:none" onchange="restoreJSON(event)">
+    </label>
+    <button class="btn btn-danger" onclick="resetToDefault()">🔄 استعادة بيانات 11 ديسمبر</button>
+  </div>
+</header>
+
+<nav>
+  <button class="tab-btn active" onclick="switchTab('dashboard', this)">📊 لوحة المتابعة (Dashboard)</button>
+  <button class="tab-btn" onclick="switchTab('daily', this)">📝 الاستهلاك اليومي (DailyLog)</button>
+  <button class="tab-btn" onclick="switchTab('receipts', this)">🚚 سجل التوريدات (Receipts)</button>
+  <button class="tab-btn" onclick="switchTab('orders', this)">📋 طلبات الشراء (Orders)</button>
+  <button class="tab-btn" onclick="switchTab('monthly', this)">📅 الملخص الشهري (Monthly)</button>
+  <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ الإعدادات والحدود (Settings)</button>
+</nav>
+
+<main>
+  <div id="statusAlert" class="alert alert-success"></div>
+
+  <!-- DASHBOARD TAB -->
+  <div id="tab-dashboard" class="tab-content active">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">الرصيد محدث حتى تاريخ</div>
+        <div class="val" id="kpiLastDate" style="color:var(--primary)">-</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">حالة: اطلب الآن (REORDER)</div>
+        <div class="val" id="kpiReorder" style="color:#dc2626">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">حالة: منخفض (LOW)</div>
+        <div class="val" id="kpiLow" style="color:#d97706">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">حالة: آمن (OK)</div>
+        <div class="val" id="kpiOk" style="color:#16a34a">0</div>
+      </div>
+      <div class="kpi-card" style="display:flex;flex-direction:column;justify-content:center;">
+        <label style="font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:4px;">شهر التقرير المعروض</label>
+        <select id="reportMonthSelect" onchange="renderAll()" style="padding:7px;border-radius:6px;border:1px solid var(--border);font-weight:700;">
+          <option value="2026-11">نوفمبر 2026 (2026-11)</option>
+          <option value="2026-12" selected>ديسمبر 2026 (2026-12)</option>
+          <option value="2027-01">يناير 2027 (2027-01)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>موقف المخزون وحدود إعادة الطلب (Stock & Reorder Status)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>المادة الكيميائية (Chemical)</th>
+              <th>الوحدة</th>
+              <th>إجمالي المستلم</th>
+              <th>إجمالي المستهلك</th>
+              <th>الرصيد الحالي</th>
+              <th>متوسط الاستهلاك اليومي</th>
+              <th>أيام التغطية</th>
+              <th>تاريخ النفاد المتوقع</th>
+              <th>حد إعادة الطلب</th>
+              <th>الحالة</th>
+              <th>الكمية المقترحة للطلب</th>
+              <th>استهلاك الشهر</th>
+            </tr>
+          </thead>
+          <tbody id="dashboardBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>تفصيل استهلاك هيبوكلوريت الصوديوم للشهر المختار (Pre vs Post Chlorination)</h2>
+      <div class="table-wrap">
+        <table style="max-width:650px;">
+          <thead>
+            <tr>
+              <th>المرحلة (Stage)</th>
+              <th>الكمية المستهلكة (كجم)</th>
+              <th>النسبة المئوية</th>
+            </tr>
+          </thead>
+          <tbody id="hypoBreakdownBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAILY LOG TAB -->
+  <div id="tab-daily" class="tab-content">
+    <div class="card">
+      <h2>إضافة / تحديث استهلاك يومي جديد (Daily Consumption Entry)</h2>
+      <form onsubmit="addDailyEntry(event)" class="form-grid">
+        <div class="form-group">
+          <label>التاريخ (Date)</label>
+          <input type="date" id="dDate" required>
+        </div>
+        <div class="form-group">
+          <label>Hypochlorite PRE (كجم)</label>
+          <input type="number" step="any" id="dPre" required placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Hypochlorite POST (كجم)</label>
+          <input type="number" step="any" id="dPost" required placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Ferric Chloride (كجم)</label>
+          <input type="number" step="any" id="dFerric" required placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>SMBS (كجم)</label>
+          <input type="number" step="any" id="dSmbs" required placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Antiscalant (كجم)</label>
+          <input type="number" step="any" id="dAnti" required placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Polymer (كجم)</label>
+          <input type="number" step="any" id="dPoly" value="0" required>
+        </div>
+        <div class="form-group">
+          <label>CO2 (كجم)</label>
+          <input type="number" step="any" id="dCo2" required placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>ملاحظات (Notes)</label>
+          <input type="text" id="dNotes" placeholder="اختياري">
+        </div>
+        <div class="form-group">
+          <button type="submit" class="btn btn-success" style="width:100%;justify-content:center;">➕ حفظ اليوم</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>سجل الاستهلاك اليومي المسجل (<span id="dailyCountSpan">0</span> يوم)</h2>
+      <div class="table-wrap" style="max-height:520px;">
+        <table>
+          <thead>
+            <tr>
+              <th>م</th>
+              <th>التاريخ</th>
+              <th>Hypo PRE</th>
+              <th>Hypo POST</th>
+              <th>Hypo TOTAL</th>
+              <th>Ferric Chloride</th>
+              <th>SMBS</th>
+              <th>Antiscalant</th>
+              <th>Polymer</th>
+              <th>CO2</th>
+              <th>ملاحظات</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="dailyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECEIPTS TAB -->
+  <div id="tab-receipts" class="tab-content">
+    <div class="card">
+      <h2>إضافة شحنة توريد جديدة (New Supply Receipt)</h2>
+      <form onsubmit="addReceiptEntry(event)" class="form-grid">
+        <div class="form-group">
+          <label>تاريخ الاستلام</label>
+          <input type="date" id="rDate" required>
+        </div>
+        <div class="form-group">
+          <label>المادة الكيميائية</label>
+          <select id="rChem" required>
+            <option value="Sodium Hypochlorite (Total Pre + Post)">Sodium Hypochlorite (Total Pre + Post)</option>
+            <option value="Ferric Chloride">Ferric Chloride</option>
+            <option value="SMBS (Sodium Metabisulfite)">SMBS (Sodium Metabisulfite)</option>
+            <option value="Antiscalant">Antiscalant</option>
+            <option value="Polymer">Polymer</option>
+            <option value="CO2">CO2</option>
+            <option value="Citric Acid (CIP)">Citric Acid (CIP)</option>
+            <option value="Caustic Soda (CIP)">Caustic Soda (CIP)</option>
+            <option value="EDTA (CIP)">EDTA (CIP)</option>
+            <option value="SLS (CIP)">SLS (CIP)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>الكمية المستلمة (كجم)</label>
+          <input type="number" step="any" id="rQty" required placeholder="مثال: 30000">
+        </div>
+        <div class="form-group">
+          <label>المورد (Supplier)</label>
+          <input type="text" id="rSupplier" placeholder="اختياري">
+        </div>
+        <div class="form-group">
+          <label>رقم إذن الاستلام / البوليصة</label>
+          <input type="text" id="rDn" placeholder="اختياري">
+        </div>
+        <div class="form-group">
+          <label>ملاحظات</label>
+          <input type="text" id="rNotes" placeholder="اختياري">
+        </div>
+        <div class="form-group">
+          <button type="submit" class="btn btn-success" style="width:100%;justify-content:center;">➕ تسجيل توريدة</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+        <h2 style="margin:0;">سجل التوريدات المستلمة (<span id="receiptsCountSpan">0</span> شحنة)</h2>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <label for="receiptFilterFrom" style="font-weight:700;font-size:0.84rem;color:#334155;">📅 من تاريخ:</label>
+          <input type="date" id="receiptFilterFrom" onchange="onReceiptDateFilterChange()" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:0.84rem;">
+
+          <label for="receiptFilterTo" style="font-weight:700;font-size:0.84rem;color:#334155;">إلى تاريخ:</label>
+          <input type="date" id="receiptFilterTo" onchange="onReceiptDateFilterChange()" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:0.84rem;">
+
+          <label for="receiptFilterChem" style="font-weight:700;font-size:0.84rem;color:#334155;margin-right:4px;">🔍 المواد الموردة:</label>
+          <select id="receiptFilterChem" onchange="renderAll()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-weight:600;min-width:220px;font-size:0.84rem;">
+            <option value="ALL">جميع المواد في هذه الفترة</option>
+          </select>
+
+          <button type="button" class="btn btn-secondary" style="padding:6px 10px;font-size:0.8rem;" onclick="resetReceiptFilters()">🔄 مسح الفلتر</button>
+        </div>
+      </div>
+      <div id="receiptFilterSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px;"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>م</th>
+              <th>تاريخ الاستلام</th>
+              <th>المادة</th>
+              <th>الكمية (كجم)</th>
+              <th>الكمية (طن)</th>
+              <th>المورد</th>
+              <th>رقم الإذن</th>
+              <th>ملاحظات</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="receiptsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDERS TAB -->
+  <div id="tab-orders" class="tab-content">
+    <div class="card">
+      <h2>إضافة طلب توريد معلق (Purchase Order)</h2>
+      <form onsubmit="addOrderEntry(event)" class="form-grid">
+        <div class="form-group">
+          <label>تاريخ الطلب</label>
+          <input type="date" id="oDate" required>
+        </div>
+        <div class="form-group">
+          <label>المادة الكيميائية</label>
+          <select id="oChem" required>
+            <option value="Sodium Hypochlorite (Total Pre + Post)">Sodium Hypochlorite (Total Pre + Post)</option>
+            <option value="Ferric Chloride">Ferric Chloride</option>
+            <option value="SMBS (Sodium Metabisulfite)">SMBS (Sodium Metabisulfite)</option>
+            <option value="Antiscalant">Antiscalant</option>
+            <option value="Polymer">Polymer</option>
+            <option value="CO2">CO2</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>الكمية المطلوبة (كجم)</label>
+          <input type="number" step="any" id="oQty" required>
+        </div>
+        <div class="form-group">
+          <label>المورد</label>
+          <input type="text" id="oSupplier">
+        </div>
+        <div class="form-group">
+          <label>التسليم المتوقع</label>
+          <input type="date" id="oExpDate">
+        </div>
+        <div class="form-group">
+          <label>رقم الطلب / ملاحظات</label>
+          <input type="text" id="oPo">
+        </div>
+        <div class="form-group">
+          <button type="submit" class="btn btn-success" style="width:100%;justify-content:center;">➕ إضافة طلب</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>قائمة طلبات التوريد (Purchase Orders)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>تاريخ الطلب</th>
+              <th>المادة</th>
+              <th>الكمية (كجم)</th>
+              <th>المورد</th>
+              <th>التسليم المتوقع</th>
+              <th>الحالة</th>
+              <th>رقم الطلب</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONTHLY TAB -->
+  <div id="tab-monthly" class="tab-content">
+    <div class="card">
+      <h2>الملخص الشهري للاستهلاك (Monthly Consumption - كجم)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الشهر</th>
+              <th>Hypo PRE</th>
+              <th>Hypo POST</th>
+              <th>Hypo TOTAL</th>
+              <th>Ferric Chloride</th>
+              <th>SMBS</th>
+              <th>Antiscalant</th>
+              <th>Polymer</th>
+              <th>CO2</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyConsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>الملخص الشهري للتوريدات (Monthly Receipts - كجم)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الشهر</th>
+              <th>Sodium Hypochlorite</th>
+              <th>Ferric Chloride</th>
+              <th>SMBS</th>
+              <th>Antiscalant</th>
+              <th>Polymer</th>
+              <th>CO2</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyRecBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div id="tab-settings" class="tab-content">
+    <div class="card">
+      <h2>إعدادات المخزون والحدود الآمنة (Settings)</h2>
+      <div style="margin-bottom:14px;display:flex;align-items:center;gap:12px;">
+        <label style="font-weight:700;">فترة حساب متوسط الاستهلاك اليومي (أيام):</label>
+        <input type="number" id="avgWindowInput" value="30" style="width:90px;padding:6px;border:1px solid var(--border);border-radius:6px;" onchange="updateSettings()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>المادة الكيميائية</th>
+              <th>رصيد أول المدة (كجم)</th>
+              <th>الحد الأدنى للمخزون (كجم)</th>
+              <th>سعة التخزين القصوى (كجم)</th>
+              <th>مدة التوريد Lead Time (يوم)</th>
+              <th>أيام الأمان Safety Days</th>
+              <th>التغطية المستهدفة Target Cover (يوم)</th>
+            </tr>
+          </thead>
+          <tbody id="settingsTableBody"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn btn-success" onclick="saveSettings()">💾 حفظ الإعدادات</button>
+      </div>
+    </div>
+  </div>
+  <!-- EDIT RECEIPT MODAL -->
+  <div id="editReceiptModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#fff;border-radius:10px;max-width:500px;width:100%;padding:20px;box-shadow:0 10px 25px rgba(0,0,0,0.2);border:1px solid var(--border);">
+      <h3 style="margin:0 0 14px;color:var(--primary);font-size:1.1rem;">✏️ تعديل بيانات شحنة التوريد</h3>
+      <form onsubmit="saveEditedReceipt(event)" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="editRecIdx">
+        <div class="form-group">
+          <label>المادة الكيميائية</label>
+          <input type="text" id="editRecChem" disabled style="background:#f1f5f9;font-weight:700;color:#334155;">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label>تاريخ الاستلام</label>
+            <input type="date" id="editRecDate">
+          </div>
+          <div class="form-group">
+            <label>الكمية المستلمة (كجم)</label>
+            <input type="number" step="any" id="editRecQty" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>اسم المورد (Supplier)</label>
+          <input type="text" id="editRecSupplier" placeholder="أدخل اسم المورد">
+        </div>
+        <div class="form-group">
+          <label>رقم إذن الاستلام / البوليصة (Delivery Note)</label>
+          <input type="text" id="editRecDn" placeholder="أدخل رقم الإذن">
+        </div>
+        <div class="form-group">
+          <label>ملاحظات (Notes)</label>
+          <input type="text" id="editRecNotes" placeholder="ملاحظات إضافية">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+          <button type="button" class="btn btn-secondary" onclick="closeEditModal()">إلغاء</button>
+          <button type="submit" class="btn btn-success">💾 حفظ التعديلات</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<script>
+const DEFAULT_SETTINGS = [{"name": "Sodium Hypochlorite (Total Pre + Post)", "unit": "kg", "opening": 0.0, "minStock": 21000.0, "capacity": 50000.0, "leadTime": 12.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Ferric Chloride", "unit": "kg", "opening": 0.0, "minStock": 7000.0, "capacity": 25000.0, "leadTime": 12.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "SMBS (Sodium Metabisulfite)", "unit": "kg", "opening": 0.0, "minStock": 5000.0, "capacity": 20000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Antiscalant", "unit": "kg", "opening": 0.0, "minStock": 500.0, "capacity": 20000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Polymer", "unit": "kg", "opening": 0.0, "minStock": 500.0, "capacity": 10000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "CO2", "unit": "kg", "opening": 0.0, "minStock": 10000.0, "capacity": 40000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}];
+const DEFAULT_DAILY = [{"date": "2026-11-01", "pre": 6000.0, "post": 272.0, "ferric": 2728.0, "smbs": 555.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-02", "pre": 6000.0, "post": 272.0, "ferric": 2728.0, "smbs": 555.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-03", "pre": 2430.0, "post": 772.7633333333332, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-04", "pre": 2430.0, "post": 774.1091666666665, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-05", "pre": 2350.0, "post": 702.2841666666665, "ferric": 893.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-06", "pre": 2430.0, "post": 839.4741666666665, "ferric": 1029.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-07", "pre": 2430.0, "post": 740.1374999999999, "ferric": 983.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-08", "pre": 2430.0, "post": 709.4666666666667, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-09", "pre": 2430.0, "post": 709.4666666666667, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-10", "pre": 2430.0, "post": 724.1574999999998, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-11", "pre": 2430.0, "post": 717.7116666666665, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-12", "pre": 2430.0, "post": 731.0141666666666, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-13", "pre": 2430.0, "post": 712.9374999999999, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-14", "pre": 1420.0, "post": 372.9516666666667, "ferric": 530.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-15", "pre": 1920.0, "post": 656.3841666666666, "ferric": 877.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-16", "pre": 2430.0, "post": 899.0166666666667, "ferric": 1075.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-17", "pre": 2450.0, "post": 841.7266666666666, "ferric": 1075.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-18", "pre": 2450.0, "post": 680.5383333333332, "ferric": 934.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-19", "pre": 2450.0, "post": 722.6416666666665, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-20", "pre": 2450.0, "post": 713.2916666666666, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-21", "pre": 2450.0, "post": 799.5949999999998, "ferric": 1020.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-22", "pre": 2350.0, "post": 657.1916666666666, "ferric": 934.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-23", "pre": 2450.0, "post": 719.1, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-24", "pre": 2450.0, "post": 970.3124999999998, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-25", "pre": 2450.0, "post": 1050.429166666667, "ferric": 1020.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-26", "pre": 2246.0, "post": 720.7291666666666, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-27", "pre": 2246.0, "post": 725.4041666666666, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-28", "pre": 2247.0, "post": 849.65, "ferric": 882.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-29", "pre": 1966.0, "post": 965.0224999999999, "ferric": 882.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-30", "pre": 2476.0, "post": 1039.2, "ferric": 925.0, "smbs": 160.0, "anti": 203.5, "poly": 0.0, "co2": 752.0, "notes": ""}, {"date": "2026-12-01", "pre": 2415.0, "post": 998.4108333333331, "ferric": 920.0, "smbs": 165.0, "anti": 194.0, "poly": 0.0, "co2": 750.0, "notes": ""}, {"date": "2026-12-02", "pre": 2100.0, "post": 870.1858333333332, "ferric": 850.0, "smbs": 150.0, "anti": 178.0, "poly": 0.0, "co2": 500.0, "notes": ""}, {"date": "2026-12-03", "pre": 1170.0, "post": 37.79666666666666, "ferric": 300.0, "smbs": 75.0, "anti": 78.0, "poly": 0.0, "co2": 0.0, "notes": ""}, {"date": "2026-12-04", "pre": 2530.0, "post": 1106.108333333333, "ferric": 970.0, "smbs": 180.0, "anti": 233.0, "poly": 0.0, "co2": 0.0, "notes": ""}, {"date": "2026-12-05", "pre": 2450.0, "post": 1185.630833333333, "ferric": 970.0, "smbs": 180.0, "anti": 233.0, "poly": 0.0, "co2": 0.0, "notes": ""}, {"date": "2026-12-06", "pre": 2450.0, "post": 1176.948333333333, "ferric": 970.0, "smbs": 180.0, "anti": 178.0, "poly": 0.0, "co2": 700.0, "notes": ""}, {"date": "2026-12-07", "pre": 2250.0, "post": 969.7758333333331, "ferric": 840.0, "smbs": 150.0, "anti": 148.0, "poly": 0.0, "co2": 600.0, "notes": ""}, {"date": "2026-12-08", "pre": 2808.0, "post": 940.5849999999998, "ferric": 1030.0, "smbs": 180.0, "anti": 143.0, "poly": 0.0, "co2": 600.0, "notes": ""}, {"date": "2026-12-09", "pre": 2550.0, "post": 666.7316666666666, "ferric": 1176.0, "smbs": 180.0, "anti": 120.0, "poly": 0.0, "co2": 500.0, "notes": ""}, {"date": "2026-12-10", "pre": 2808.0, "post": 965.3483333333331, "ferric": 1000.0, "smbs": 180.0, "anti": 155.0, "poly": 0.0, "co2": 500.0, "notes": ""}, {"date": "2026-12-11", "pre": 2808.0, "post": 1063.615833333333, "ferric": 1022.0, "smbs": 180.0, "anti": 160.0, "poly": 0.0, "co2": 0.0, "notes": ""}];
+const DEFAULT_RECEIPTS = [{"date": "2026-11-01", "chemical": "Sodium Hypochlorite (Total Pre + Post)", "qty": 44800.0, "supplier": "", "dn": "", "notes": "توريدة 1 (رصيد أول المدة / بداية التشغيل)"}, {"date": "2026-11-01", "chemical": "SMBS (Sodium Metabisulfite)", "qty": 20000.0, "supplier": "", "dn": "", "notes": "توريدة 1 (بداية التشغيل)"}, {"date": "2026-11-01", "chemical": "Antiscalant", "qty": 10902.0, "supplier": "", "dn": "", "notes": "توريدة 1 (بداية التشغيل)"}, {"date": "2026-11-01", "chemical": "CO2", "qty": 26700.0, "supplier": "", "dn": "", "notes": "توريدة 1 (بداية التشغيل)"}, {"date": "2026-11-03", "chemical": "Ferric Chloride", "qty": 37900.0, "supplier": "", "dn": "", "notes": "توريدة 1 (بداية التشغيل)"}, {"date": "2026-11-11", "chemical": "Sodium Hypochlorite (Total Pre + Post)", "qty": 42920.0, "supplier": "", "dn": "", "notes": "توريدة 2"}, {"date": "2026-11-22", "chemical": "Polymer", "qty": 2100.0, "supplier": "", "dn": "", "notes": "توريدة 1 (بداية التشغيل)"}, {"date": "2026-11-25", "chemical": "Sodium Hypochlorite (Total Pre + Post)", "qty": 42850.0, "supplier": "", "dn": "", "notes": "توريدة 3"}, {"date": "2026-11-26", "chemical": "Citric Acid (CIP)", "qty": 3000.0, "supplier": "", "dn": "", "notes": "كيماويات غسيل الأغشية (CIP)"}, {"date": "2026-11-26", "chemical": "Caustic Soda (CIP)", "qty": 3000.0, "supplier": "", "dn": "", "notes": "كيماويات غسيل الأغشية (CIP)"}, {"date": "2026-11-26", "chemical": "EDTA (CIP)", "qty": 3000.0, "supplier": "", "dn": "", "notes": "كيماويات غسيل الأغشية (CIP)"}, {"date": "2026-12-01", "chemical": "Antiscalant", "qty": 4117.0, "supplier": "", "dn": "", "notes": "توريدة 2"}, {"date": "2026-12-06", "chemical": "Ferric Chloride", "qty": 17385.0, "supplier": "", "dn": "", "notes": "توريدة 2"}, {"date": "2026-12-07", "chemical": "CO2", "qty": 10100.0, "supplier": "", "dn": "", "notes": "توريدة 2"}, {"date": "2026-12-08", "chemical": "Sodium Hypochlorite (Total Pre + Post)", "qty": 30080.0, "supplier": "", "dn": "", "notes": "توريدة 4"}, {"date": "", "chemical": "SLS (CIP)", "qty": 150.0, "supplier": "", "dn": "", "notes": "كيماويات غسيل الأغشية (CIP) - بدون تاريخ محدد في السجل"}];
+const DEFAULT_ORDERS = [];
+const DEFAULT_AVG_WINDOW = 30;
+
+let appState = {
+  avgWindow: DEFAULT_AVG_WINDOW,
+  settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+  daily: JSON.parse(JSON.stringify(DEFAULT_DAILY)),
+  receipts: JSON.parse(JSON.stringify(DEFAULT_RECEIPTS)),
+  orders: []
+};
+
+function loadState() {
+  const saved = localStorage.getItem('km17_chem_app_v1');
+  if (saved) {
+    try {
+      appState = JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+}
+
+function saveState() {
+  localStorage.setItem('km17_chem_app_v1', JSON.stringify(appState));
+  if (typeof window.pushStateToCloud === 'function') {
+    window.pushStateToCloud(appState);
+  }
+}
+
+function showAlert(msg, type='success') {
+  const el = document.getElementById('statusAlert');
+  el.className = 'alert alert-' + type;
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4500);
+}
+
+function fmt(num, dec=1) {
+  if (num === null || num === undefined || isNaN(num)) return '-';
+  return Number(num).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  btn.classList.add('active');
+}
+
+function getNextDateStr() {
+  if (!appState.daily.length) return '2026-12-12';
+  const sorted = [...appState.daily].sort((a,b) => a.date.localeCompare(b.date));
+  const last = new Date(sorted[sorted.length - 1].date + 'T00:00:00');
+  last.setDate(last.getDate() + 1);
+  return last.toISOString().split('T')[0];
+}
+
+function renderAll() {
+  appState.daily.sort((a,b) => a.date.localeCompare(b.date));
+  appState.receipts.sort((a,b) => (a.date || '9999').localeCompare(b.date || '9999'));
+
+  const selectedMonth = document.getElementById('reportMonthSelect').value;
+  const lastDateStr = appState.daily.length ? appState.daily[appState.daily.length - 1].date : '-';
+  document.getElementById('kpiLastDate').textContent = lastDateStr;
+
+  // Compute window cutoff date
+  let windowCutoff = null;
+  if (lastDateStr !== '-') {
+    const d = new Date(lastDateStr + 'T00:00:00');
+    d.setDate(d.getDate() - appState.avgWindow);
+    windowCutoff = d.toISOString().split('T')[0];
+  }
+
+  const windowRows = windowCutoff ? appState.daily.filter(r => r.date > windowCutoff && r.date <= lastDateStr) : [];
+  const windowDays = windowRows.length;
+
+  let reorderCount = 0, lowCount = 0, okCount = 0;
+  const dashBody = document.getElementById('dashboardBody');
+  dashBody.innerHTML = '';
+
+  const chemKeys = ['hypo', 'ferric', 'smbs', 'anti', 'poly', 'co2'];
+
+  appState.settings.forEach((s, idx) => {
+    const key = chemKeys[idx];
+    const totalRec = appState.receipts
+      .filter(r => r.chemical === s.name)
+      .reduce((acc, r) => acc + Number(r.qty || 0), 0);
+
+    const totalCons = appState.daily.reduce((acc, r) => {
+      if (key === 'hypo') return acc + (r.pre + r.post);
+      return acc + (r[key] || 0);
+    }, 0);
+
+    const currentStock = s.opening + totalRec - totalCons;
+
+    const windowCons = windowRows.reduce((acc, r) => {
+      if (key === 'hypo') return acc + (r.pre + r.post);
+      return acc + (r[key] || 0);
+    }, 0);
+    const avgDaily = windowDays > 0 ? (windowCons / windowDays) : 0;
+
+    const daysCover = avgDaily > 0 ? (currentStock / avgDaily) : null;
+    let stockOutStr = '-';
+    if (daysCover !== null && lastDateStr !== '-') {
+      const outD = new Date(lastDateStr + 'T00:00:00');
+      outD.setDate(outD.getDate() + Math.floor(daysCover));
+      stockOutStr = outD.toISOString().split('T')[0];
+    }
+
+    const reorderPt = Math.max(s.minStock, avgDaily * (s.leadTime + s.safetyDays));
+    const pendingQty = appState.orders
+      .filter(o => o.chemical === s.name && o.status === 'Pending')
+      .reduce((acc, o) => acc + Number(o.qty || 0), 0);
+
+    let statusBadge = '';
+    if (currentStock <= reorderPt) {
+      reorderCount++;
+      statusBadge = '<span class="badge badge-re">REORDER | اطلب الآن</span>';
+    } else if (currentStock <= reorderPt * 1.5) {
+      lowCount++;
+      statusBadge = '<span class="badge badge-low">LOW | منخفض</span>';
+    } else {
+      okCount++;
+      statusBadge = '<span class="badge badge-ok">OK | آمن</span>';
+    }
+
+    let suggestedOrder = 0;
+    if (currentStock <= reorderPt * 1.5) {
+      suggestedOrder = Math.max(0, Math.min(s.capacity, avgDaily * s.targetCover) - currentStock - pendingQty);
+    }
+
+    const monthCons = appState.daily
+      .filter(r => r.date.startsWith(selectedMonth))
+      .reduce((acc, r) => key === 'hypo' ? acc + (r.pre + r.post) : acc + (r[key] || 0), 0);
+
+    dashBody.innerHTML += `
+      <tr>
+        <td style="text-align:right;font-weight:700;max-width:175px;line-height:1.25;">${s.name}</td>
+        <td>${s.unit}</td>
+        <td>${fmt(totalRec, 0)}</td>
+        <td>${fmt(totalCons, 1)}</td>
+        <td style="font-weight:700;color:var(--primary);">${fmt(currentStock, 1)}</td>
+        <td>${fmt(avgDaily, 1)}</td>
+        <td>${daysCover !== null ? fmt(daysCover, 1) : '-'}</td>
+        <td class="nowrap">${stockOutStr}</td>
+        <td>${fmt(reorderPt, 0)}</td>
+        <td>${statusBadge}</td>
+        <td style="font-weight:700;">${fmt(suggestedOrder, 0)}</td>
+        <td>${fmt(monthCons, 1)}</td>
+      </tr>
+    `;
+  });
+
+  document.getElementById('kpiReorder').textContent = reorderCount;
+  document.getElementById('kpiLow').textContent = lowCount;
+  document.getElementById('kpiOk').textContent = okCount;
+
+  // Hypochlorite breakdown
+  const monthRows = appState.daily.filter(r => r.date.startsWith(selectedMonth));
+  const mPre = monthRows.reduce((a, r) => a + r.pre, 0);
+  const mPost = monthRows.reduce((a, r) => a + r.post, 0);
+  const mTot = mPre + mPost;
+  document.getElementById('hypoBreakdownBody').innerHTML = `
+    <tr>
+      <td style="text-align:right;font-weight:600;">Pre-chlorination | ما قبل المعالجة</td>
+      <td>${fmt(mPre, 1)}</td>
+      <td>${mTot > 0 ? fmt((mPre/mTot)*100, 1) + '%' : '0%'}</td>
+    </tr>
+    <tr>
+      <td style="text-align:right;font-weight:600;">Post-chlorination | ما بعد المعالجة</td>
+      <td>${fmt(mPost, 1)}</td>
+      <td>${mTot > 0 ? fmt((mPost/mTot)*100, 1) + '%' : '0%'}</td>
+    </tr>
+    <tr style="background:#f8fafc;font-weight:700;">
+      <td style="text-align:right;">Total | الإجمالي</td>
+      <td>${fmt(mTot, 1)}</td>
+      <td>100%</td>
+    </tr>
+  `;
+
+  // Daily table
+  document.getElementById('dailyCountSpan').textContent = appState.daily.length;
+  const dailyBody = document.getElementById('dailyTableBody');
+  dailyBody.innerHTML = '';
+  [...appState.daily].reverse().forEach((r, idx) => {
+    const realIdx = appState.daily.length - 1 - idx;
+    dailyBody.innerHTML += `
+      <tr>
+        <td>${realIdx + 1}</td>
+        <td class="nowrap" style="font-weight:700;">${r.date}</td>
+        <td>${fmt(r.pre, 1)}</td>
+        <td>${fmt(r.post, 2)}</td>
+        <td style="font-weight:700;color:var(--primary);">${fmt(r.pre + r.post, 2)}</td>
+        <td>${fmt(r.ferric, 1)}</td>
+        <td>${fmt(r.smbs, 1)}</td>
+        <td>${fmt(r.anti, 1)}</td>
+        <td>${fmt(r.poly, 1)}</td>
+        <td>${fmt(r.co2, 1)}</td>
+        <td>${r.notes || '-'}</td>
+        <td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.75rem;" onclick="deleteDaily(${realIdx})">حذف</button></td>
+      </tr>
+    `;
+  });
+
+  document.getElementById('dDate').value = getNextDateStr();
+
+  // Receipts table: filter by date range first, dynamically populate only chemicals delivered in that period
+  const filterFrom = document.getElementById('receiptFilterFrom') ? document.getElementById('receiptFilterFrom').value : '';
+  const filterTo = document.getElementById('receiptFilterTo') ? document.getElementById('receiptFilterTo').value : '';
+  const chemSelectEl = document.getElementById('receiptFilterChem');
+  const prevChem = chemSelectEl ? chemSelectEl.value : 'ALL';
+
+  const indexedReceipts = appState.receipts.map((r, idx) => ({ ...r, origIdx: idx }));
+  const dateFilteredReceipts = indexedReceipts.filter(r => {
+    if (filterFrom && (!r.date || r.date < filterFrom)) return false;
+    if (filterTo && (!r.date || r.date > filterTo)) return false;
+    return true;
+  });
+
+  // Extract unique chemicals delivered in the chosen date range
+  const deliveredChemsInPeriod = [...new Set(dateFilteredReceipts.map(r => r.chemical))];
+  if (chemSelectEl) {
+    chemSelectEl.innerHTML = `<option value="ALL">جميع المواد الموردة (${deliveredChemsInPeriod.length})</option>` +
+      deliveredChemsInPeriod.map(c => `<option value="${c}">${c}</option>`).join('');
+    chemSelectEl.value = deliveredChemsInPeriod.includes(prevChem) ? prevChem : 'ALL';
+  }
+  const filterChem = chemSelectEl ? chemSelectEl.value : 'ALL';
+
+  const filteredReceipts = dateFilteredReceipts.filter(r => {
+    if (filterChem !== 'ALL' && r.chemical !== filterChem) return false;
+    return true;
+  });
+
+  document.getElementById('receiptsCountSpan').textContent = filteredReceipts.length;
+
+  const totalFilteredKg = filteredReceipts.reduce((a, r) => a + Number(r.qty || 0), 0);
+  const uniqueChemsList = [...new Set(filteredReceipts.map(r => r.chemical))];
+  const chemsSummaryText = uniqueChemsList.length ? uniqueChemsList.join(' ، ') : 'لا توجد توريدات في هذه الفترة';
+
+  const summaryEl = document.getElementById('receiptFilterSummary');
+  if (summaryEl) {
+    summaryEl.innerHTML = `
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+        <div style="font-size:0.78rem;color:var(--muted);font-weight:600;">عدد الشحنات في الفترة</div>
+        <div style="font-size:1.25rem;font-weight:700;color:var(--primary);margin-top:4px;">${filteredReceipts.length} شحنة</div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+        <div style="font-size:0.78rem;color:var(--muted);font-weight:600;">إجمالي الكمية الموردة (كجم)</div>
+        <div style="font-size:1.25rem;font-weight:700;color:#16a34a;margin-top:4px;">${fmt(totalFilteredKg, 0)} كجم</div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+        <div style="font-size:0.78rem;color:var(--muted);font-weight:600;">إجمالي الكمية الموردة (طن)</div>
+        <div style="font-size:1.25rem;font-weight:700;color:#0284c7;margin-top:4px;">${fmt(totalFilteredKg / 1000, 3)} طن</div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 14px;">
+        <div style="font-size:0.78rem;color:var(--muted);font-weight:600;">المواد التي تم توريدها (${uniqueChemsList.length})</div>
+        <div style="font-size:0.84rem;font-weight:700;color:var(--text);margin-top:6px;line-height:1.35;">${chemsSummaryText}</div>
+      </div>
+    `;
+  }
+
+  const recBody = document.getElementById('receiptsTableBody');
+  recBody.innerHTML = filteredReceipts.length ? '' : '<tr><td colspan="9" style="color:var(--muted);">لا توجد توريدات مسجلة لهذه المادة</td></tr>';
+  filteredReceipts.forEach((r, idx) => {
+    recBody.innerHTML += `
+      <tr>
+        <td>${idx + 1}</td>
+        <td class="nowrap" style="font-weight:700;color:var(--primary);">${r.date || 'غير محدد'}</td>
+        <td style="text-align:right;font-weight:600;">${r.chemical}</td>
+        <td style="font-weight:700;">${fmt(r.qty, 0)}</td>
+        <td>${fmt(r.qty / 1000, 3)}</td>
+        <td>${r.supplier || '-'}</td>
+        <td>${r.dn || '-'}</td>
+        <td>${r.notes || '-'}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-info" style="padding:3px 8px;font-size:0.75rem;margin-left:4px;" title="تعديل المورد ورقم الإذن والملاحظات" onclick="editReceipt(${r.origIdx})">✏️ تعديل</button>
+          <button class="btn btn-danger" style="padding:3px 8px;font-size:0.75rem;" onclick="deleteReceipt(${r.origIdx})">🗑️ حذف</button>
+        </td>
+      </tr>
+    `;
+  });
+
+  // Orders table
+  const ordBody = document.getElementById('ordersTableBody');
+  ordBody.innerHTML = appState.orders.length ? '' : '<tr><td colspan="8" style="color:var(--muted);">لا توجد طلبات توريد معلقة حالياً</td></tr>';
+  appState.orders.forEach((o, idx) => {
+    ordBody.innerHTML += `
+      <tr>
+        <td class="nowrap">${o.orderDate}</td>
+        <td style="font-weight:600;">${o.chemical}</td>
+        <td>${fmt(o.qty, 0)}</td>
+        <td>${o.supplier || '-'}</td>
+        <td class="nowrap">${o.expectedDate || '-'}</td>
+        <td><span class="badge ${o.status === 'Received' ? 'badge-ok' : 'badge-low'}">${o.status}</span></td>
+        <td>${o.po || '-'}</td>
+        <td>
+          ${o.status === 'Pending' ? `<button class="btn btn-success" style="padding:3px 8px;font-size:0.75rem;" onclick="receiveOrder(${idx})">تم الاستلام</button>` : ''}
+          <button class="btn btn-danger" style="padding:3px 8px;font-size:0.75rem;" onclick="deleteOrder(${idx})">حذف</button>
+        </td>
+      </tr>
+    `;
+  });
+
+  // Monthly tables
+  const months = ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03'];
+  const mConsBody = document.getElementById('monthlyConsBody');
+  const mRecBody = document.getElementById('monthlyRecBody');
+  mConsBody.innerHTML = '';
+  mRecBody.innerHTML = '';
+
+  months.forEach(m => {
+    const rows = appState.daily.filter(r => r.date.startsWith(m));
+    const pre = rows.reduce((a,r) => a + r.pre, 0);
+    const post = rows.reduce((a,r) => a + r.post, 0);
+    const ferric = rows.reduce((a,r) => a + r.ferric, 0);
+    const smbs = rows.reduce((a,r) => a + r.smbs, 0);
+    const anti = rows.reduce((a,r) => a + r.anti, 0);
+    const poly = rows.reduce((a,r) => a + r.poly, 0);
+    const co2 = rows.reduce((a,r) => a + r.co2, 0);
+    mConsBody.innerHTML += `
+      <tr>
+        <td class="nowrap" style="font-weight:700;">${m}</td>
+        <td>${fmt(pre, 1)}</td>
+        <td>${fmt(post, 1)}</td>
+        <td style="font-weight:700;">${fmt(pre+post, 1)}</td>
+        <td>${fmt(ferric, 1)}</td>
+        <td>${fmt(smbs, 1)}</td>
+        <td>${fmt(anti, 1)}</td>
+        <td>${fmt(poly, 1)}</td>
+        <td>${fmt(co2, 1)}</td>
+      </tr>
+    `;
+
+    const rRows = appState.receipts.filter(r => (r.date || '').startsWith(m));
+    const rVals = appState.settings.map(s => rRows.filter(r => r.chemical === s.name).reduce((a,r) => a + r.qty, 0));
+    mRecBody.innerHTML += `
+      <tr>
+        <td class="nowrap" style="font-weight:700;">${m}</td>
+        ${rVals.map(v => `<td>${fmt(v, 0)}</td>`).join('')}
+      </tr>
+    `;
+  });
+
+  // Settings table
+  document.getElementById('avgWindowInput').value = appState.avgWindow;
+  const setBody = document.getElementById('settingsTableBody');
+  setBody.innerHTML = '';
+  appState.settings.forEach((s, idx) => {
+    setBody.innerHTML += `
+      <tr>
+        <td style="text-align:right;font-weight:700;">${s.name}</td>
+        <td><input type="number" id="set_op_${idx}" value="${s.opening}" style="width:90px;text-align:center;"></td>
+        <td><input type="number" id="set_min_${idx}" value="${s.minStock}" style="width:90px;text-align:center;"></td>
+        <td><input type="number" id="set_cap_${idx}" value="${s.capacity}" style="width:90px;text-align:center;"></td>
+        <td><input type="number" id="set_lt_${idx}" value="${s.leadTime}" style="width:70px;text-align:center;"></td>
+        <td><input type="number" id="set_sd_${idx}" value="${s.safetyDays}" style="width:70px;text-align:center;"></td>
+        <td><input type="number" id="set_tc_${idx}" value="${s.targetCover}" style="width:70px;text-align:center;"></td>
+      </tr>
+    `;
+  });
+}
+
+function addDailyEntry(e) {
+  e.preventDefault();
+  const dt = document.getElementById('dDate').value;
+  const entry = {
+    date: dt,
+    pre: parseFloat(document.getElementById('dPre').value) || 0,
+    post: parseFloat(document.getElementById('dPost').value) || 0,
+    ferric: parseFloat(document.getElementById('dFerric').value) || 0,
+    smbs: parseFloat(document.getElementById('dSmbs').value) || 0,
+    anti: parseFloat(document.getElementById('dAnti').value) || 0,
+    poly: parseFloat(document.getElementById('dPoly').value) || 0,
+    co2: parseFloat(document.getElementById('dCo2').value) || 0,
+    notes: document.getElementById('dNotes').value.trim()
+  };
+  const existIdx = appState.daily.findIndex(r => r.date === dt);
+  if (existIdx >= 0) {
+    appState.daily[existIdx] = entry;
+    showAlert(`تم تحديث بيانات يوم ${dt} بنجاح.`);
+  } else {
+    appState.daily.push(entry);
+    showAlert(`تم إضافة استهلاك يوم ${dt} بنجاح.`);
+  }
+  saveState();
+  renderAll();
+}
+
+function deleteDaily(idx) {
+  if (confirm('هل تريد حذف هذا اليوم؟')) {
+    appState.daily.splice(idx, 1);
+    saveState();
+    renderAll();
+  }
+}
+
+function onReceiptDateFilterChange() {
+  document.getElementById('receiptFilterChem').value = 'ALL';
+  renderAll();
+}
+
+function resetReceiptFilters() {
+  document.getElementById('receiptFilterChem').value = 'ALL';
+  document.getElementById('receiptFilterFrom').value = '';
+  document.getElementById('receiptFilterTo').value = '';
+  renderAll();
+}
+
+function addReceiptEntry(e) {
+  e.preventDefault();
+  appState.receipts.push({
+    date: document.getElementById('rDate').value,
+    chemical: document.getElementById('rChem').value,
+    qty: parseFloat(document.getElementById('rQty').value) || 0,
+    supplier: document.getElementById('rSupplier').value.trim(),
+    dn: document.getElementById('rDn').value.trim(),
+    notes: document.getElementById('rNotes').value.trim()
+  });
+  saveState();
+  renderAll();
+  showAlert('تم تسجيل شحنة التوريد وتحديث الأرصدة تلقائياً.');
+}
+
+function editReceipt(idx) {
+  const r = appState.receipts[idx];
+  if (!r) return;
+  document.getElementById('editRecIdx').value = idx;
+  document.getElementById('editRecChem').value = r.chemical;
+  document.getElementById('editRecDate').value = r.date || '';
+  document.getElementById('editRecQty').value = r.qty;
+  document.getElementById('editRecSupplier').value = r.supplier || '';
+  document.getElementById('editRecDn').value = r.dn || '';
+  document.getElementById('editRecNotes').value = r.notes || '';
+  document.getElementById('editReceiptModal').style.display = 'flex';
+}
+
+function closeEditModal() {
+  document.getElementById('editReceiptModal').style.display = 'none';
+}
+
+function saveEditedReceipt(e) {
+  e.preventDefault();
+  const idx = parseInt(document.getElementById('editRecIdx').value, 10);
+  if (isNaN(idx) || !appState.receipts[idx]) return;
+  appState.receipts[idx].date = document.getElementById('editRecDate').value;
+  appState.receipts[idx].qty = parseFloat(document.getElementById('editRecQty').value) || 0;
+  appState.receipts[idx].supplier = document.getElementById('editRecSupplier').value.trim();
+  appState.receipts[idx].dn = document.getElementById('editRecDn').value.trim();
+  appState.receipts[idx].notes = document.getElementById('editRecNotes').value.trim();
+  closeEditModal();
+  saveState();
+  renderAll();
+  showAlert('تم تحديث بيانات التوريدة (المورد ورقم الإذن) بنجاح.');
+}
+
+function deleteReceipt(idx) {
+  if (confirm('هل تريد حذف هذه التوريدة؟')) {
+    appState.receipts.splice(idx, 1);
+    saveState();
+    renderAll();
+  }
+}
+
+function addOrderEntry(e) {
+  e.preventDefault();
+  appState.orders.push({
+    orderDate: document.getElementById('oDate').value,
+    chemical: document.getElementById('oChem').value,
+    qty: parseFloat(document.getElementById('oQty').value) || 0,
+    supplier: document.getElementById('oSupplier').value.trim(),
+    expectedDate: document.getElementById('oExpDate').value,
+    status: 'Pending',
+    po: document.getElementById('oPo').value.trim()
+  });
+  saveState();
+  renderAll();
+  showAlert('تم إضافة طلب التوريد.');
+}
+
+function receiveOrder(idx) {
+  const o = appState.orders[idx];
+  o.status = 'Received';
+  const today = new Date().toISOString().split('T')[0];
+  appState.receipts.push({
+    date: today,
+    chemical: o.chemical,
+    qty: o.qty,
+    supplier: o.supplier,
+    dn: o.po,
+    notes: 'استلام من أمر توريد'
+  });
+  saveState();
+  renderAll();
+  showAlert('تم تحويل الطلب إلى مستلم وإضافته لسجل التوريدات.');
+}
+
+function deleteOrder(idx) {
+  appState.orders.splice(idx, 1);
+  saveState();
+  renderAll();
+}
+
+function saveSettings() {
+  appState.avgWindow = parseInt(document.getElementById('avgWindowInput').value) || 30;
+  appState.settings.forEach((s, idx) => {
+    s.opening = parseFloat(document.getElementById('set_op_' + idx).value) || 0;
+    s.minStock = parseFloat(document.getElementById('set_min_' + idx).value) || 0;
+    s.capacity = parseFloat(document.getElementById('set_cap_' + idx).value) || 0;
+    s.leadTime = parseFloat(document.getElementById('set_lt_' + idx).value) || 0;
+    s.safetyDays = parseFloat(document.getElementById('set_sd_' + idx).value) || 0;
+    s.targetCover = parseFloat(document.getElementById('set_tc_' + idx).value) || 0;
+  });
+  saveState();
+  renderAll();
+  showAlert('تم حفظ الإعدادات وتحديث الحسابات.');
+}
+
+function handleImportDaily(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+      let added = 0, updated = 0;
+
+      for (let i = 3; i < rows.length; i++) {
+        const r = rows[i];
+        if (!r || !r[0]) continue;
+        let dtStr = '';
+        if (r[0] instanceof Date && !isNaN(r[0])) {
+          const y = r[0].getFullYear();
+          const m = String(r[0].getMonth() + 1).padStart(2, '0');
+          const d = String(r[0].getDate()).padStart(2, '0');
+          dtStr = `${y}-${m}-${d}`;
+        } else if (typeof r[0] === 'number') {
+          const parsed = XLSX.SSF.parse_date_code(r[0]);
+          if (parsed) dtStr = `${parsed.y}-${String(parsed.m).padStart(2,'0')}-${String(parsed.d).padStart(2,'0')}`;
+        } else if (typeof r[0] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(r[0])) {
+          dtStr = r[0].slice(0, 10);
+        }
+        if (!dtStr) continue;
+
+        // Check if chemical values exist (not empty future days)
+        const pre = parseFloat(r[28]);
+        const post = parseFloat(r[30]);
+        const ferric = parseFloat(r[32]);
+        const smbs = parseFloat(r[22]);
+        const anti = parseFloat(r[20]);
+        const poly = parseFloat(r[18]);
+        const co2 = parseFloat(r[26]);
+
+        if ([pre, post, ferric, smbs, anti, co2].every(v => isNaN(v))) continue;
+
+        const entry = {
+          date: dtStr,
+          pre: isNaN(pre) ? 0 : pre,
+          post: isNaN(post) ? 0 : post,
+          ferric: isNaN(ferric) ? 0 : ferric,
+          smbs: isNaN(smbs) ? 0 : smbs,
+          anti: isNaN(anti) ? 0 : anti,
+          poly: isNaN(poly) ? 0 : poly,
+          co2: isNaN(co2) ? 0 : co2,
+          notes: ''
+        };
+
+        const idx = appState.daily.findIndex(x => x.date === dtStr);
+        if (idx >= 0) { appState.daily[idx] = entry; updated++; }
+        else { appState.daily.push(entry); added++; }
+      }
+      saveState();
+      renderAll();
+      showAlert(`تم الاستيراد بنجاح: إضافة ${added} يوم جديد وتحديث ${updated} يوم.`);
+    } catch (err) {
+      alert('حدث خطأ أثناء قراءة ملف الإكسيل: ' + err.message);
+    }
+    ev.target.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function exportFullExcel() {
+  if (typeof XLSX === 'undefined') {
+    alert('مكتبة التصدير تحتاج اتصال إنترنت لأول مرة، يمكنك استخدام زر "حفظ نسخة احتياطية" أوفلاين.');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+
+  // DailyLog Sheet
+  const dailyAoA = [
+    ['Daily Consumption Log | سجل الاستهلاك اليومي'],
+    ['Date', 'Sodium Hypochlorite PRE', 'Sodium Hypochlorite POST', 'Sodium Hypochlorite TOTAL', 'Ferric Chloride', 'SMBS', 'Antiscalant', 'Polymer', 'CO2', 'Notes']
+  ];
+  appState.daily.forEach(r => {
+    dailyAoA.push([r.date, r.pre, r.post, r.pre + r.post, r.ferric, r.smbs, r.anti, r.poly, r.co2, r.notes]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dailyAoA), 'DailyLog');
+
+  // Receipts Sheet
+  const recAoA = [
+    ['Supply Receipts | سجل التوريد'],
+    ['Date Received', 'Chemical', 'Quantity (kg)', 'Supplier', 'Delivery Note', 'Notes']
+  ];
+  appState.receipts.forEach(r => {
+    recAoA.push([r.date, r.chemical, r.qty, r.supplier, r.dn, r.notes]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(recAoA), 'Receipts');
+
+  // Ledger Sheet
+  const ledAoA = [
+    ['Stock Ledger | دفتر المخزون'],
+    ['Chemical', 'Unit', 'Opening Stock', 'Total Received', 'Total Consumed', 'Current Stock']
+  ];
+  const chemKeys = ['hypo', 'ferric', 'smbs', 'anti', 'poly', 'co2'];
+  appState.settings.forEach((s, idx) => {
+    const key = chemKeys[idx];
+    const rec = appState.receipts.filter(r => r.chemical === s.name).reduce((a,r) => a + r.qty, 0);
+    const cons = appState.daily.reduce((a,r) => key === 'hypo' ? a + r.pre + r.post : a + (r[key]||0), 0);
+    ledAoA.push([s.name, s.unit, s.opening, rec, cons, s.opening + rec - cons]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ledAoA), 'Ledger');
+
+  // Settings Sheet
+  const setAoA = [
+    ['Settings | الإعدادات'],
+    ['Chemical', 'Unit', 'Opening Stock', 'Min Stock', 'Storage Capacity', 'Lead Time', 'Safety Days', 'Target Cover']
+  ];
+  appState.settings.forEach(s => {
+    setAoA.push([s.name, s.unit, s.opening, s.minStock, s.capacity, s.leadTime, s.safetyDays, s.targetCover]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(setAoA), 'Settings');
+
+  const lastDt = appState.daily.length ? appState.daily[appState.daily.length-1].date : 'export';
+  XLSX.writeFile(wb, `Programe_Chemicals_${lastDt}.xlsx`);
+}
+
+function backupJSON() {
+  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Km17_Chemicals_Backup_${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+}
+
+function restoreJSON(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed || !Array.isArray(parsed.daily) || !Array.isArray(parsed.receipts) || !Array.isArray(parsed.settings)) {
+        alert('ملف النسخة الاحتياطية غير صالح أو تالف.');
+        return;
+      }
+      if (confirm('سيتم استبدال البيانات الحالية بالنسخة الاحتياطية المختارة (بما في ذلك الموردين وأرقام الأذون والأيام المسجلة). هل تريد المتابعة؟')) {
+        appState = {
+          avgWindow: parsed.avgWindow || DEFAULT_AVG_WINDOW,
+          settings: parsed.settings,
+          daily: parsed.daily,
+          receipts: parsed.receipts,
+          orders: Array.isArray(parsed.orders) ? parsed.orders : []
+        };
+        saveState();
+        renderAll();
+        showAlert('تمت استعادة النسخة الاحتياطية وتحديث جميع البيانات بنجاح!');
+      }
+    } catch (err) {
+      alert('خطأ في قراءة ملف النسخة الاحتياطية: ' + err.message);
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function resetToDefault() {
+  if (confirm('هل أنت متأكد من استعادة البيانات الأساسية المدمجة حتى 11 ديسمبر 2026؟')) {
+    localStorage.removeItem('km17_chem_app_v1');
+    appState = {
+      avgWindow: DEFAULT_AVG_WINDOW,
+      settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+      daily: JSON.parse(JSON.stringify(DEFAULT_DAILY)),
+      receipts: JSON.parse(JSON.stringify(DEFAULT_RECEIPTS)),
+      orders: []
+    };
+    renderAll();
+    showAlert('تمت استعادة البيانات الأساسية حتى 11 ديسمبر 2026.', 'warn');
+  }
+}
+
+loadState();
+renderAll();
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAvcpmOHX75Jw_ynIryTFmZRH0xzfUmPms",
+    authDomain: "al-arish.firebaseapp.com",
+    projectId: "al-arish",
+    storageBucket: "al-arish.firebasestorage.app",
+    messagingSenderId: "817957235559",
+    appId: "1:817957235559:web:1e32ff70406a9853945dc2",
+    measurementId: "G-T08NV40E4K"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const stateDocRef = doc(db, "km17_plant", "main_state");
+
+  const badge = document.getElementById("cloudSyncBadge");
+  function setBadge(text, bg) {
+    if (badge) {
+      badge.textContent = text;
+      badge.style.background = bg;
+    }
+  }
+
+  let isApplyingRemote = false;
+
+  window.pushStateToCloud = async function(stateObj) {
+    if (isApplyingRemote) return;
+    try {
+      setBadge("🔄 جاري المزامنة مع السيرفر...", "#d97706");
+      await setDoc(stateDocRef, {
+        avgWindow: stateObj.avgWindow || 30,
+        settings: stateObj.settings || [],
+        daily: stateObj.daily || [],
+        receipts: stateObj.receipts || [],
+        orders: stateObj.orders || [],
+        updatedAt: new Date().toISOString()
+      });
+      setBadge("🟢 متصل ومُزامَن لحظياً (Cloud Sync)", "#16a34a");
+    } catch (err) {
+      console.error("Cloud sync write error:", err);
+      setBadge("⚠️ خطأ في المزامنة (تحقق من Rules)", "#dc2626");
+    }
+  };
+
+  onSnapshot(stateDocRef, (snap) => {
+    if (snap.exists()) {
+      const data = snap.data();
+      if (Array.isArray(data.daily) && Array.isArray(data.receipts) && Array.isArray(data.settings)) {
+        isApplyingRemote = true;
+        appState = {
+          avgWindow: data.avgWindow || DEFAULT_AVG_WINDOW,
+          settings: data.settings,
+          daily: data.daily,
+          receipts: data.receipts,
+          orders: Array.isArray(data.orders) ? data.orders : []
+        };
+        localStorage.setItem('km17_chem_app_v1', JSON.stringify(appState));
+        renderAll();
+        isApplyingRemote = false;
+      }
+      setBadge("🟢 متصل ومُزامَن لحظياً (Cloud Sync)", "#16a34a");
+    } else {
+      // First-time initialization: seed cloud database with current local data
+      window.pushStateToCloud(appState);
+    }
+  }, (error) => {
+    console.error("Firestore listener error:", error);
+    setBadge("⚠️ تعذر الاتصال بالسيرفر (وضع محلي)", "#dc2626");
+  });
+</script>
+</body>
+</html>
