@@ -1327,5 +1327,163 @@ renderAll();
     setBadge("⚠️ تعذر الاتصال بالسيرفر (وضع محلي)", "#dc2626");
   });
 </script>
+  <!-- === شاشة قفل البصمة ورمز PIN === -->
+<div id="bioLockScreen" style="position:fixed;inset:0;background:linear-gradient(135deg,#0b3559,#0f4c81);color:#fff;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Segoe UI',Tahoma,Arial,sans-serif;">
+  <div style="background:#ffffff;color:#1e293b;border-radius:16px;max-width:400px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.35);">
+    <div style="width:68px;height:68px;margin:0 auto 14px;background:#eff6ff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;border:2px solid #bfdbfe;">🔒</div>
+    <h2 style="margin:0 0 6px;color:#0f4c81;font-size:1.2rem;">نظام كيماويات محطة الكيلو 17</h2>
+    <p id="bioLockSubtitle" style="margin:0 0 18px;color:#64748b;font-size:0.86rem;">يرجى التحقق بالبصمة أو رمز PIN للدخول</p>
+
+    <div id="bioActionArea" style="display:flex;flex-direction:column;gap:10px;">
+      <button type="button" id="bioUnlockBtn" onclick="verifyBiometric()" style="background:#0f4c81;color:#fff;border:none;border-radius:10px;padding:12px;font-size:0.95rem;font-weight:700;cursor:pointer;">
+        👆 فتح بالبصمة (Fingerprint)
+      </button>
+      <button type="button" id="bioSetupBtn" onclick="registerBiometric()" style="display:none;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:12px;font-size:0.95rem;font-weight:700;cursor:pointer;">
+        ✨ تفعيل البصمة لهذا الجهاز لأول مرة
+      </button>
+    </div>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;">
+      <label id="pinLabel" style="display:block;font-size:0.8rem;color:#64748b;margin-bottom:6px;font-weight:600;">أو الدخول برمز PIN الاحتياطي (4 أرقام):</label>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <input type="password" id="bioPinInput" maxlength="6" inputmode="numeric" placeholder="••••" style="width:130px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;text-align:center;font-size:1.1rem;letter-spacing:4px;font-weight:700;">
+        <button type="button" onclick="handlePinSubmit()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">دخول</button>
+      </div>
+    </div>
+
+    <p id="bioLockMsg" style="margin:12px 0 0;font-size:0.82rem;color:#dc2626;min-height:18px;font-weight:600;"></p>
+  </div>
+</div>
+
+<script>
+(function() {
+  const CRED_KEY = 'km17_bio_cred_id';
+  const PIN_KEY = 'km17_bio_pin';
+  const DEFAULT_PIN = '1717'; // الرمز الافتراضي الاحتياطي لأول مرة
+
+  function bufToBase64(buf) {
+    return btoa(String.fromCharCode(...new Uint8Array(buf)));
+  }
+  function base64ToBuf(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+
+  function unlockApp() {
+    const screen = document.getElementById('bioLockScreen');
+    if (screen) screen.style.display = 'none';
+  }
+
+  function initBioLock() {
+    if (!localStorage.getItem(PIN_KEY)) {
+      localStorage.setItem(PIN_KEY, DEFAULT_PIN);
+    }
+    const savedCred = localStorage.getItem(CRED_KEY);
+    const unlockBtn = document.getElementById('bioUnlockBtn');
+    const setupBtn = document.getElementById('bioSetupBtn');
+    const subtitle = document.getElementById('bioLockSubtitle');
+
+    if (!window.PublicKeyCredential) {
+      unlockBtn.style.display = 'none';
+      setupBtn.style.display = 'none';
+      subtitle.textContent = 'المتصفح الحالي لا يدعم البصمة — أدخل رمز PIN (الافتراضي: 1717)';
+      return;
+    }
+
+    if (savedCred) {
+      unlockBtn.style.display = 'block';
+      setupBtn.style.display = 'none';
+      // تشغيل البصمة تلقائياً بمجرد فتح الصفحة
+      setTimeout(() => { verifyBiometric(); }, 350);
+    } else {
+      unlockBtn.style.display = 'none';
+      setupBtn.style.display = 'block';
+      subtitle.textContent = 'اضغط لتفعيل بصمة إصبعك على هذا الجهاز أو أدخل رمز PIN (1717)';
+    }
+  }
+
+  window.registerBiometric = async function() {
+    const msgEl = document.getElementById('bioLockMsg');
+    msgEl.textContent = '';
+    try {
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const userId = crypto.getRandomValues(new Uint8Array(16));
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: challenge,
+          rp: { name: 'Km17 Chemicals System' },
+          user: {
+            id: userId,
+            name: 'eng.islam@km17.local',
+            displayName: 'Eng. Islam Elgendy'
+          },
+          pubKeyCredParams: [
+            { type: 'public-key', alg: -7 },
+            { type: 'public-key', alg: -257 }
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: 'platform',
+            userVerification: 'required'
+          },
+          timeout: 60000
+        }
+      });
+      if (cred) {
+        localStorage.setItem(CRED_KEY, bufToBase64(cred.rawId));
+        unlockApp();
+      }
+    } catch (err) {
+      msgEl.textContent = 'تعذر تفعيل البصمة (' + err.name + ') — يمكنك الدخول برمز PIN (1717).';
+    }
+  };
+
+  window.verifyBiometric = async function() {
+    const msgEl = document.getElementById('bioLockMsg');
+    msgEl.textContent = '';
+    const savedCred = localStorage.getItem(CRED_KEY);
+    if (!savedCred) return;
+    try {
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge: challenge,
+          allowCredentials: [{
+            id: base64ToBuf(savedCred),
+            type: 'public-key',
+            transports: ['internal']
+          }],
+          userVerification: 'required',
+          timeout: 60000
+        }
+      });
+      if (assertion) {
+        unlockApp();
+      }
+    } catch (err) {
+      msgEl.textContent = 'لم يتم التحقق من البصمة — اضغط الزر مرة أخرى أو استخدم رمز PIN.';
+    }
+  };
+
+  window.handlePinSubmit = function() {
+    const input = document.getElementById('bioPinInput').value.trim();
+    const savedPin = localStorage.getItem(PIN_KEY) || DEFAULT_PIN;
+    const msgEl = document.getElementById('bioLockMsg');
+    if (input === savedPin) {
+      unlockApp();
+    } else {
+      msgEl.textContent = 'رمز PIN غير صحيح! (الرمز الافتراضي لأول مرة: 1717)';
+    }
+  };
+
+  document.getElementById('bioPinInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') handlePinSubmit();
+  });
+
+  initBioLock();
+})();
+</script>
+
 </body>
 </html>
