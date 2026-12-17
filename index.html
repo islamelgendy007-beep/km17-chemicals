@@ -1326,34 +1326,7 @@ renderAll();
     console.error("Firestore listener error:", error);
     setBadge("⚠️ تعذر الاتصال بالسيرفر (وضع محلي)", "#dc2626");
   });
-</script>
-  <!-- === شاشة قفل البصمة ورمز PIN === -->
-<div id="bioLockScreen" style="position:fixed;inset:0;background:linear-gradient(135deg,#0b3559,#0f4c81);color:#fff;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Segoe UI',Tahoma,Arial,sans-serif;">
-  <div style="background:#ffffff;color:#1e293b;border-radius:16px;max-width:400px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.35);">
-    <div style="width:68px;height:68px;margin:0 auto 14px;background:#eff6ff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;border:2px solid #bfdbfe;">🔒</div>
-    <h2 style="margin:0 0 6px;color:#0f4c81;font-size:1.2rem;">نظام كيماويات محطة الكيلو 17</h2>
-    <p id="bioLockSubtitle" style="margin:0 0 18px;color:#64748b;font-size:0.86rem;">يرجى التحقق بالبصمة أو رمز PIN للدخول</p>
 
-    <div id="bioActionArea" style="display:flex;flex-direction:column;gap:10px;">
-      <button type="button" id="bioUnlockBtn" onclick="verifyBiometric()" style="background:#0f4c81;color:#fff;border:none;border-radius:10px;padding:12px;font-size:0.95rem;font-weight:700;cursor:pointer;">
-        👆 فتح بالبصمة (Fingerprint)
-      </button>
-      <button type="button" id="bioSetupBtn" onclick="registerBiometric()" style="display:none;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:12px;font-size:0.95rem;font-weight:700;cursor:pointer;">
-        ✨ تفعيل البصمة لهذا الجهاز لأول مرة
-      </button>
-    </div>
-
-    <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;">
-      <label id="pinLabel" style="display:block;font-size:0.8rem;color:#64748b;margin-bottom:6px;font-weight:600;">أو الدخول برمز PIN الاحتياطي (4 أرقام):</label>
-      <div style="display:flex;gap:8px;justify-content:center;">
-        <input type="password" id="bioPinInput" maxlength="6" inputmode="numeric" placeholder="••••" style="width:130px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;text-align:center;font-size:1.1rem;letter-spacing:4px;font-weight:700;">
-        <button type="button" onclick="handlePinSubmit()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;">دخول</button>
-      </div>
-    </div>
-
-    <p id="bioLockMsg" style="margin:12px 0 0;font-size:0.82rem;color:#dc2626;min-height:18px;font-weight:600;"></p>
-  </div>
-</div>
 
 
 
