@@ -254,6 +254,22 @@
           <input type="number" step="any" id="dCo2" required placeholder="0">
         </div>
         <div class="form-group">
+          <label>Citric Acid CIP (كجم)</label>
+          <input type="number" step="any" id="dCitric" value="0" required>
+        </div>
+        <div class="form-group">
+          <label>Caustic Soda CIP (كجم)</label>
+          <input type="number" step="any" id="dCaustic" value="0" required>
+        </div>
+        <div class="form-group">
+          <label>EDTA CIP (كجم)</label>
+          <input type="number" step="any" id="dEdta" value="0" required>
+        </div>
+        <div class="form-group">
+          <label>SLS CIP (كجم)</label>
+          <input type="number" step="any" id="dSls" value="0" required>
+        </div>
+        <div class="form-group">
           <label>ملاحظات (Notes)</label>
           <input type="text" id="dNotes" placeholder="اختياري">
         </div>
@@ -279,6 +295,10 @@
               <th>Antiscalant</th>
               <th>Polymer</th>
               <th>CO2</th>
+              <th>Citric (CIP)</th>
+              <th>Caustic (CIP)</th>
+              <th>EDTA (CIP)</th>
+              <th>SLS (CIP)</th>
               <th>ملاحظات</th>
               <th>إجراء</th>
             </tr>
@@ -456,6 +476,10 @@
               <th>Antiscalant</th>
               <th>Polymer</th>
               <th>CO2</th>
+              <th>Citric (CIP)</th>
+              <th>Caustic (CIP)</th>
+              <th>EDTA (CIP)</th>
+              <th>SLS (CIP)</th>
             </tr>
           </thead>
           <tbody id="monthlyConsBody"></tbody>
@@ -555,7 +579,7 @@
 </main>
 
 <script>
-const DEFAULT_SETTINGS = [{"name": "Sodium Hypochlorite (Total Pre + Post)", "unit": "kg", "opening": 0.0, "minStock": 21000.0, "capacity": 50000.0, "leadTime": 12.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Ferric Chloride", "unit": "kg", "opening": 0.0, "minStock": 7000.0, "capacity": 25000.0, "leadTime": 12.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "SMBS (Sodium Metabisulfite)", "unit": "kg", "opening": 0.0, "minStock": 5000.0, "capacity": 20000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Antiscalant", "unit": "kg", "opening": 0.0, "minStock": 500.0, "capacity": 20000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Polymer", "unit": "kg", "opening": 0.0, "minStock": 500.0, "capacity": 10000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "CO2", "unit": "kg", "opening": 0.0, "minStock": 10000.0, "capacity": 40000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}];
+const DEFAULT_SETTINGS = [{"name": "Sodium Hypochlorite (Total Pre + Post)", "unit": "kg", "opening": 0.0, "minStock": 21000.0, "capacity": 50000.0, "leadTime": 12.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Ferric Chloride", "unit": "kg", "opening": 0.0, "minStock": 7000.0, "capacity": 25000.0, "leadTime": 12.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "SMBS (Sodium Metabisulfite)", "unit": "kg", "opening": 0.0, "minStock": 5000.0, "capacity": 20000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Antiscalant", "unit": "kg", "opening": 0.0, "minStock": 500.0, "capacity": 20000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Polymer", "unit": "kg", "opening": 0.0, "minStock": 500.0, "capacity": 10000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "CO2", "unit": "kg", "opening": 0.0, "minStock": 10000.0, "capacity": 40000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Citric Acid (CIP)", "unit": "kg", "opening": 0.0, "minStock": 500.0, "capacity": 5000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "Caustic Soda (CIP)", "unit": "kg", "opening": 0.0, "minStock": 500.0, "capacity": 5000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "EDTA (CIP)", "unit": "kg", "opening": 0.0, "minStock": 500.0, "capacity": 5000.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}, {"name": "SLS (CIP)", "unit": "kg", "opening": 0.0, "minStock": 50.0, "capacity": 500.0, "leadTime": 10.0, "safetyDays": 7.0, "targetCover": 30.0}];
 const DEFAULT_DAILY = [{"date": "2026-11-01", "pre": 6000.0, "post": 272.0, "ferric": 2728.0, "smbs": 555.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-02", "pre": 6000.0, "post": 272.0, "ferric": 2728.0, "smbs": 555.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-03", "pre": 2430.0, "post": 772.7633333333332, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-04", "pre": 2430.0, "post": 774.1091666666665, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-05", "pre": 2350.0, "post": 702.2841666666665, "ferric": 893.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-06", "pre": 2430.0, "post": 839.4741666666665, "ferric": 1029.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-07", "pre": 2430.0, "post": 740.1374999999999, "ferric": 983.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-08", "pre": 2430.0, "post": 709.4666666666667, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-09", "pre": 2430.0, "post": 709.4666666666667, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-10", "pre": 2430.0, "post": 724.1574999999998, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-11", "pre": 2430.0, "post": 717.7116666666665, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-12", "pre": 2430.0, "post": 731.0141666666666, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-13", "pre": 2430.0, "post": 712.9374999999999, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-14", "pre": 1420.0, "post": 372.9516666666667, "ferric": 530.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-15", "pre": 1920.0, "post": 656.3841666666666, "ferric": 877.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-16", "pre": 2430.0, "post": 899.0166666666667, "ferric": 1075.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-17", "pre": 2450.0, "post": 841.7266666666666, "ferric": 1075.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-18", "pre": 2450.0, "post": 680.5383333333332, "ferric": 934.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-19", "pre": 2450.0, "post": 722.6416666666665, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-20", "pre": 2450.0, "post": 713.2916666666666, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-21", "pre": 2450.0, "post": 799.5949999999998, "ferric": 1020.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-22", "pre": 2350.0, "post": 657.1916666666666, "ferric": 934.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-23", "pre": 2450.0, "post": 719.1, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-24", "pre": 2450.0, "post": 970.3124999999998, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-25", "pre": 2450.0, "post": 1050.429166666667, "ferric": 1020.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-26", "pre": 2246.0, "post": 720.7291666666666, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-27", "pre": 2246.0, "post": 725.4041666666666, "ferric": 975.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-28", "pre": 2247.0, "post": 849.65, "ferric": 882.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-29", "pre": 1966.0, "post": 965.0224999999999, "ferric": 882.0, "smbs": 150.0, "anti": 186.0, "poly": 0.0, "co2": 800.0, "notes": ""}, {"date": "2026-11-30", "pre": 2476.0, "post": 1039.2, "ferric": 925.0, "smbs": 160.0, "anti": 203.5, "poly": 0.0, "co2": 752.0, "notes": ""}, {"date": "2026-12-01", "pre": 2415.0, "post": 998.4108333333331, "ferric": 920.0, "smbs": 165.0, "anti": 194.0, "poly": 0.0, "co2": 750.0, "notes": ""}, {"date": "2026-12-02", "pre": 2100.0, "post": 870.1858333333332, "ferric": 850.0, "smbs": 150.0, "anti": 178.0, "poly": 0.0, "co2": 500.0, "notes": ""}, {"date": "2026-12-03", "pre": 1170.0, "post": 37.79666666666666, "ferric": 300.0, "smbs": 75.0, "anti": 78.0, "poly": 0.0, "co2": 0.0, "notes": ""}, {"date": "2026-12-04", "pre": 2530.0, "post": 1106.108333333333, "ferric": 970.0, "smbs": 180.0, "anti": 233.0, "poly": 0.0, "co2": 0.0, "notes": ""}, {"date": "2026-12-05", "pre": 2450.0, "post": 1185.630833333333, "ferric": 970.0, "smbs": 180.0, "anti": 233.0, "poly": 0.0, "co2": 0.0, "notes": ""}, {"date": "2026-12-06", "pre": 2450.0, "post": 1176.948333333333, "ferric": 970.0, "smbs": 180.0, "anti": 178.0, "poly": 0.0, "co2": 700.0, "notes": ""}, {"date": "2026-12-07", "pre": 2250.0, "post": 969.7758333333331, "ferric": 840.0, "smbs": 150.0, "anti": 148.0, "poly": 0.0, "co2": 600.0, "notes": ""}, {"date": "2026-12-08", "pre": 2808.0, "post": 940.5849999999998, "ferric": 1030.0, "smbs": 180.0, "anti": 143.0, "poly": 0.0, "co2": 600.0, "notes": ""}, {"date": "2026-12-09", "pre": 2550.0, "post": 666.7316666666666, "ferric": 1176.0, "smbs": 180.0, "anti": 120.0, "poly": 0.0, "co2": 500.0, "notes": ""}, {"date": "2026-12-10", "pre": 2808.0, "post": 965.3483333333331, "ferric": 1000.0, "smbs": 180.0, "anti": 155.0, "poly": 0.0, "co2": 500.0, "notes": ""}, {"date": "2026-12-11", "pre": 2808.0, "post": 1063.615833333333, "ferric": 1022.0, "smbs": 180.0, "anti": 160.0, "poly": 0.0, "co2": 0.0, "notes": ""}];
 const DEFAULT_RECEIPTS = [{"date": "2026-11-01", "chemical": "Sodium Hypochlorite (Total Pre + Post)", "qty": 44800.0, "supplier": "", "dn": "", "notes": "توريدة 1 (رصيد أول المدة / بداية التشغيل)"}, {"date": "2026-11-01", "chemical": "SMBS (Sodium Metabisulfite)", "qty": 20000.0, "supplier": "", "dn": "", "notes": "توريدة 1 (بداية التشغيل)"}, {"date": "2026-11-01", "chemical": "Antiscalant", "qty": 10902.0, "supplier": "", "dn": "", "notes": "توريدة 1 (بداية التشغيل)"}, {"date": "2026-11-01", "chemical": "CO2", "qty": 26700.0, "supplier": "", "dn": "", "notes": "توريدة 1 (بداية التشغيل)"}, {"date": "2026-11-03", "chemical": "Ferric Chloride", "qty": 37900.0, "supplier": "", "dn": "", "notes": "توريدة 1 (بداية التشغيل)"}, {"date": "2026-11-11", "chemical": "Sodium Hypochlorite (Total Pre + Post)", "qty": 42920.0, "supplier": "", "dn": "", "notes": "توريدة 2"}, {"date": "2026-11-22", "chemical": "Polymer", "qty": 2100.0, "supplier": "", "dn": "", "notes": "توريدة 1 (بداية التشغيل)"}, {"date": "2026-11-25", "chemical": "Sodium Hypochlorite (Total Pre + Post)", "qty": 42850.0, "supplier": "", "dn": "", "notes": "توريدة 3"}, {"date": "2026-11-26", "chemical": "Citric Acid (CIP)", "qty": 3000.0, "supplier": "", "dn": "", "notes": "كيماويات غسيل الأغشية (CIP)"}, {"date": "2026-11-26", "chemical": "Caustic Soda (CIP)", "qty": 3000.0, "supplier": "", "dn": "", "notes": "كيماويات غسيل الأغشية (CIP)"}, {"date": "2026-11-26", "chemical": "EDTA (CIP)", "qty": 3000.0, "supplier": "", "dn": "", "notes": "كيماويات غسيل الأغشية (CIP)"}, {"date": "2026-12-01", "chemical": "Antiscalant", "qty": 4117.0, "supplier": "", "dn": "", "notes": "توريدة 2"}, {"date": "2026-12-06", "chemical": "Ferric Chloride", "qty": 17385.0, "supplier": "", "dn": "", "notes": "توريدة 2"}, {"date": "2026-12-07", "chemical": "CO2", "qty": 10100.0, "supplier": "", "dn": "", "notes": "توريدة 2"}, {"date": "2026-12-08", "chemical": "Sodium Hypochlorite (Total Pre + Post)", "qty": 30080.0, "supplier": "", "dn": "", "notes": "توريدة 4"}, {"date": "", "chemical": "SLS (CIP)", "qty": 150.0, "supplier": "", "dn": "", "notes": "كيماويات غسيل الأغشية (CIP) - بدون تاريخ محدد في السجل"}];
 const DEFAULT_ORDERS = [];
@@ -638,7 +662,7 @@ function renderAll() {
   const dashBody = document.getElementById('dashboardBody');
   dashBody.innerHTML = '';
 
-  const chemKeys = ['hypo', 'ferric', 'smbs', 'anti', 'poly', 'co2'];
+  const chemKeys = ['hypo', 'ferric', 'smbs', 'anti', 'poly', 'co2', 'citric', 'caustic', 'edta', 'sls'];
 
   appState.settings.forEach((s, idx) => {
     const key = chemKeys[idx];
@@ -756,6 +780,10 @@ function renderAll() {
         <td>${fmt(r.anti, 1)}</td>
         <td>${fmt(r.poly, 1)}</td>
         <td>${fmt(r.co2, 1)}</td>
+        <td>${fmt(r.citric || 0, 1)}</td>
+        <td>${fmt(r.caustic || 0, 1)}</td>
+        <td>${fmt(r.edta || 0, 1)}</td>
+        <td>${fmt(r.sls || 0, 1)}</td>
         <td>${r.notes || '-'}</td>
         <td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.75rem;" onclick="deleteDaily(${realIdx})">حذف</button></td>
       </tr>
@@ -877,6 +905,10 @@ function renderAll() {
     const anti = rows.reduce((a,r) => a + r.anti, 0);
     const poly = rows.reduce((a,r) => a + r.poly, 0);
     const co2 = rows.reduce((a,r) => a + r.co2, 0);
+    const citric = rows.reduce((a,r) => a + (r.citric || 0), 0);
+    const caustic = rows.reduce((a,r) => a + (r.caustic || 0), 0);
+    const edta = rows.reduce((a,r) => a + (r.edta || 0), 0);
+    const sls = rows.reduce((a,r) => a + (r.sls || 0), 0);
     mConsBody.innerHTML += `
       <tr>
         <td class="nowrap" style="font-weight:700;">${m}</td>
@@ -888,6 +920,10 @@ function renderAll() {
         <td>${fmt(anti, 1)}</td>
         <td>${fmt(poly, 1)}</td>
         <td>${fmt(co2, 1)}</td>
+        <td>${fmt(citric, 1)}</td>
+        <td>${fmt(caustic, 1)}</td>
+        <td>${fmt(edta, 1)}</td>
+        <td>${fmt(sls, 1)}</td>
       </tr>
     `;
 
@@ -932,6 +968,10 @@ function addDailyEntry(e) {
     anti: parseFloat(document.getElementById('dAnti').value) || 0,
     poly: parseFloat(document.getElementById('dPoly').value) || 0,
     co2: parseFloat(document.getElementById('dCo2').value) || 0,
+    citric: parseFloat(document.getElementById('dCitric').value) || 0,
+    caustic: parseFloat(document.getElementById('dCaustic').value) || 0,
+    edta: parseFloat(document.getElementById('dEdta').value) || 0,
+    sls: parseFloat(document.getElementById('dSls').value) || 0,
     notes: document.getElementById('dNotes').value.trim()
   };
   const existIdx = appState.daily.findIndex(r => r.date === dt);
@@ -1151,10 +1191,10 @@ function exportFullExcel() {
   // DailyLog Sheet
   const dailyAoA = [
     ['Daily Consumption Log | سجل الاستهلاك اليومي'],
-    ['Date', 'Sodium Hypochlorite PRE', 'Sodium Hypochlorite POST', 'Sodium Hypochlorite TOTAL', 'Ferric Chloride', 'SMBS', 'Antiscalant', 'Polymer', 'CO2', 'Notes']
+    ['Date', 'Sodium Hypochlorite PRE', 'Sodium Hypochlorite POST', 'Sodium Hypochlorite TOTAL', 'Ferric Chloride', 'SMBS', 'Antiscalant', 'Polymer', 'CO2', 'Citric Acid (CIP)', 'Caustic Soda (CIP)', 'EDTA (CIP)', 'SLS (CIP)', 'Notes']
   ];
   appState.daily.forEach(r => {
-    dailyAoA.push([r.date, r.pre, r.post, r.pre + r.post, r.ferric, r.smbs, r.anti, r.poly, r.co2, r.notes]);
+    dailyAoA.push([r.date, r.pre, r.post, r.pre + r.post, r.ferric, r.smbs, r.anti, r.poly, r.co2, r.citric || 0, r.caustic || 0, r.edta || 0, r.sls || 0, r.notes]);
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dailyAoA), 'DailyLog');
 
@@ -1173,7 +1213,7 @@ function exportFullExcel() {
     ['Stock Ledger | دفتر المخزون'],
     ['Chemical', 'Unit', 'Opening Stock', 'Total Received', 'Total Consumed', 'Current Stock']
   ];
-  const chemKeys = ['hypo', 'ferric', 'smbs', 'anti', 'poly', 'co2'];
+  const chemKeys = ['hypo', 'ferric', 'smbs', 'anti', 'poly', 'co2', 'citric', 'caustic', 'edta', 'sls'];
   appState.settings.forEach((s, idx) => {
     const key = chemKeys[idx];
     const rec = appState.receipts.filter(r => r.chemical === s.name).reduce((a,r) => a + r.qty, 0);
