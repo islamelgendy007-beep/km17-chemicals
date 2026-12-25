@@ -137,6 +137,7 @@
   <button class="tab-btn active" onclick="switchTab('dashboard', this)">📊 لوحة المتابعة (Dashboard)</button>
   <button class="tab-btn" onclick="switchTab('daily', this)">📝 الاستهلاك اليومي (DailyLog)</button>
   <button class="tab-btn" onclick="switchTab('receipts', this)">🚚 سجل التوريدات (Receipts)</button>
+  <button class="tab-btn" onclick="switchTab('transfers', this)">🔁 تحويلات لمحطات أخرى (Transfers)</button>
   <button class="tab-btn" onclick="switchTab('orders', this)">📋 طلبات الشراء (Orders)</button>
   <button class="tab-btn" onclick="switchTab('monthly', this)">📅 الملخص الشهري (Monthly)</button>
   <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ الإعدادات والحدود (Settings)</button>
@@ -184,6 +185,7 @@
               <th>الوحدة</th>
               <th>إجمالي المستلم</th>
               <th>إجمالي المستهلك</th>
+              <th>المحول لمحطات أخرى</th>
               <th>الرصيد الحالي</th>
               <th>متوسط الاستهلاك اليومي</th>
               <th>أيام التغطية</th>
@@ -335,6 +337,74 @@
             </tr>
           </thead>
           <tbody id="receiptsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSFERS TAB -->
+  <div id="tab-transfers" class="tab-content">
+    <div class="card" style="border-right:4px solid #7c3aed;">
+      <h2>🔁 تسجيل تحويل كمية لمحطة أخرى (Transfer Out — لا يُحسب كاستهلاك)</h2>
+      <p style="margin:0 0 12px;font-size:0.84rem;color:var(--muted);">أي كمية تُسجَّل هنا تُخصم مباشرة من <strong>الرصيد الحالي للمخزون</strong> فقط، دون التأثير على <strong>الاستهلاك اليومي</strong> أو <strong>متوسط الاستهلاك</strong> أو <strong>الملخص الشهري للاستهلاك</strong>.</p>
+      <form onsubmit="addTransferEntry(event)" class="form-grid">
+        <div class="form-group">
+          <label>تاريخ التحويل</label>
+          <input type="date" id="tDate" required>
+        </div>
+        <div class="form-group">
+          <label>المادة الكيميائية / البند</label>
+          <select id="tChem" required></select>
+        </div>
+        <div class="form-group">
+          <label>الكمية المحولة</label>
+          <input type="number" step="any" id="tQty" required placeholder="مثال: 2000">
+        </div>
+        <div class="form-group">
+          <label>المحطة المستلمة (إلى محطة)</label>
+          <input type="text" id="tDest" required placeholder="مثال: محطة تحلية رفح / الشيخ زويد">
+        </div>
+        <div class="form-group">
+          <label>رقم إذن الصرف / التحويل</label>
+          <input type="text" id="tDoc" placeholder="اختياري">
+        </div>
+        <div class="form-group">
+          <label>ملاحظات</label>
+          <input type="text" id="tNotes" placeholder="اختياري">
+        </div>
+        <div class="form-group">
+          <button type="submit" class="btn btn-info" style="width:100%;justify-content:center;background:#7c3aed;">🔁 تسجيل تحويل</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+        <h2 style="margin:0;">سجل التحويلات الصادرة لمحطات أخرى (<span id="transfersCountSpan">0</span> حركة)</h2>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <label for="transferFilterChem" style="font-weight:700;font-size:0.84rem;color:#334155;">🔍 عرض حسب المادة:</label>
+          <select id="transferFilterChem" onchange="renderAll()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-weight:600;min-width:200px;font-size:0.84rem;">
+            <option value="ALL">جميع المواد المحولة</option>
+          </select>
+          <button type="button" class="btn btn-warn" onclick="openSelectTransfersModal()">☑️ تحديد مواد للطباعة</button>
+          <button type="button" class="btn btn-info" style="background:#7c3aed;" onclick="printTransfersReport()">🖨️ طباعة التقرير (PDF)</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>م</th>
+              <th>تاريخ التحويل</th>
+              <th>المادة / البند</th>
+              <th>الكمية المحولة</th>
+              <th>المحطة المستلمة</th>
+              <th>رقم الإذن</th>
+              <th>ملاحظات</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="transfersTableBody"></tbody>
         </table>
       </div>
     </div>
@@ -535,6 +605,23 @@
       </form>
     </div>
   </div>
+
+  <!-- SELECT TRANSFERS TO PRINT MODAL -->
+  <div id="selectTransfersPrintModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#fff;border-radius:10px;max-width:480px;width:100%;padding:20px;box-shadow:0 10px 25px rgba(0,0,0,0.2);border:1px solid var(--border);">
+      <h3 style="margin:0 0 10px;color:var(--primary);font-size:1.1rem;">☑️ حدد المواد المطلوب طباعة تقريرها</h3>
+      <p style="margin:0 0 12px;font-size:0.84rem;color:var(--muted);">اختر مادة واحدة أو أكثر؛ سيُطبع لكل مادة مختارة قسم وصفحة مستقلة تماماً.</p>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="btn btn-secondary" style="padding:4px 10px;font-size:0.78rem;" onclick="toggleAllPrintChems(true)">تحديد الكل</button>
+        <button type="button" class="btn btn-secondary" style="padding:4px 10px;font-size:0.78rem;" onclick="toggleAllPrintChems(false)">إلغاء التحديد</button>
+      </div>
+      <div id="printChemsCheckboxes" style="max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:10px;background:#f8fafc;display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button type="button" class="btn btn-secondary" onclick="closeSelectTransfersModal()">إلغاء</button>
+        <button type="button" class="btn btn-info" style="background:#7c3aed;" onclick="printSelectedTransfersFromModal()">🖨️ طباعة المواد المحددة (PDF)</button>
+      </div>
+    </div>
+  </div>
 </main>
 
 <script>
@@ -549,6 +636,7 @@ let appState = {
   settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
   daily: JSON.parse(JSON.stringify(DEFAULT_DAILY)),
   receipts: JSON.parse(JSON.stringify(DEFAULT_RECEIPTS)),
+  transfers: [],
   orders: []
 };
 
@@ -580,6 +668,12 @@ function syncChemDropdowns() {
   if (oChem) {
     oChem.innerHTML = opts;
     if (prevO && appState.settings.some(s => s.name === prevO)) oChem.value = prevO;
+  }
+  const tChem = document.getElementById('tChem');
+  if (tChem) {
+    const prevT = tChem.value;
+    tChem.innerHTML = opts;
+    if (prevT && appState.settings.some(s => s.name === prevT)) tChem.value = prevT;
   }
   if (dChem) {
     const dailyOpts = [
@@ -627,6 +721,7 @@ function loadState() {
   if (saved) {
     try {
       appState = JSON.parse(saved);
+      if (!Array.isArray(appState.transfers)) appState.transfers = [];
       if (appState.settings && !appState.settings.some(s => s.name === 'Filter Element 70 inches')) {
         appState.settings.push({"name": "Filter Element 70 inches", "key": "filter_70", "unit": "pcs", "opening": 0.0, "minStock": 20.0, "capacity": 200.0, "leadTime": 14.0, "safetyDays": 7.0, "targetCover": 30.0});
       }
@@ -672,8 +767,10 @@ function getNextDateStr() {
 }
 
 function renderAll() {
+  if (!Array.isArray(appState.transfers)) appState.transfers = [];
   appState.daily.sort((a,b) => a.date.localeCompare(b.date));
   appState.receipts.sort((a,b) => (a.date || '9999').localeCompare(b.date || '9999'));
+  appState.transfers.sort((a,b) => (a.date || '9999').localeCompare(b.date || '9999'));
 
   const selectedMonth = document.getElementById('reportMonthSelect').value;
   const lastDateStr = appState.daily.length ? appState.daily[appState.daily.length - 1].date : '-';
@@ -719,7 +816,11 @@ function renderAll() {
       return acc + (r[key] || 0);
     }, 0);
 
-    const currentStock = s.opening + totalRec - totalCons;
+    const totalTrans = appState.transfers
+      .filter(t => t.chemical === s.name)
+      .reduce((acc, t) => acc + Number(t.qty || 0), 0);
+
+    const currentStock = s.opening + totalRec - totalCons - totalTrans;
 
     const windowCons = windowRows.reduce((acc, r) => {
       if (key === 'hypo') return acc + (r.pre + r.post);
@@ -767,6 +868,7 @@ function renderAll() {
         <td>${s.unit}</td>
         <td>${fmt(totalRec, 0)}</td>
         <td>${fmt(totalCons, 1)}</td>
+        <td style="color:#7c3aed;font-weight:600;">${totalTrans > 0 ? fmt(totalTrans, 1) : '-'}</td>
         <td style="font-weight:700;color:var(--primary);">${fmt(currentStock, 1)}</td>
         <td>${fmt(avgDaily, 1)}</td>
         <td>${daysCover !== null ? fmt(daysCover, 1) : '-'}</td>
@@ -917,6 +1019,47 @@ function renderAll() {
       </tr>
     `;
   });
+
+  // Transfers table with chemical filter
+  const tFilterEl = document.getElementById('transferFilterChem');
+  const prevTFilter = tFilterEl ? tFilterEl.value : 'ALL';
+  const uniqueTransChems = [...new Set(appState.transfers.map(t => t.chemical))];
+  if (tFilterEl) {
+    tFilterEl.innerHTML = `<option value="ALL">جميع المواد المحولة (${uniqueTransChems.length})</option>` +
+      uniqueTransChems.map(c => `<option value="${c}">${c}</option>`).join('');
+    tFilterEl.value = uniqueTransChems.includes(prevTFilter) ? prevTFilter : 'ALL';
+  }
+  const activeTFilter = tFilterEl ? tFilterEl.value : 'ALL';
+  const indexedTransfers = appState.transfers.map((t, idx) => ({ ...t, origIdx: idx }));
+  const filteredTransfers = activeTFilter === 'ALL'
+    ? indexedTransfers
+    : indexedTransfers.filter(t => t.chemical === activeTFilter);
+
+  const tCountEl = document.getElementById('transfersCountSpan');
+  if (tCountEl) tCountEl.textContent = filteredTransfers.length;
+  const transBody = document.getElementById('transfersTableBody');
+  if (transBody) {
+    transBody.innerHTML = filteredTransfers.length ? '' : '<tr><td colspan="8" style="color:var(--muted);">لا توجد تحويلات لمحطات أخرى مسجلة حالياً</td></tr>';
+    filteredTransfers.forEach((t, idx) => {
+      transBody.innerHTML += `
+        <tr>
+          <td>${idx + 1}</td>
+          <td class="nowrap" style="font-weight:700;color:#7c3aed;">${t.date || '-'}</td>
+          <td style="text-align:right;font-weight:600;">${t.chemical}</td>
+          <td style="font-weight:700;color:#7c3aed;">${fmt(t.qty, 1)}</td>
+          <td style="font-weight:600;">${t.dest || '-'}</td>
+          <td>${t.doc || '-'}</td>
+          <td>${t.notes || '-'}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-info" style="padding:3px 8px;font-size:0.75rem;background:#7c3aed;margin-left:4px;" onclick="printSingleTransfer(${t.origIdx})">🖨️ إذن تحويل</button>
+            <button class="btn btn-danger" style="padding:3px 8px;font-size:0.75rem;" onclick="deleteTransfer(${t.origIdx})">🗑️ حذف</button>
+          </td>
+        </tr>
+      `;
+    });
+  }
+  const tDateEl = document.getElementById('tDate');
+  if (tDateEl && !tDateEl.value) tDateEl.value = new Date().toISOString().split('T')[0];
 
   // Orders table
   const ordBody = document.getElementById('ordersTableBody');
@@ -1110,6 +1253,237 @@ function saveEditedReceipt(e) {
   showAlert('تم تحديث بيانات التوريدة (المورد ورقم الإذن) بنجاح.');
 }
 
+function addTransferEntry(e) {
+  e.preventDefault();
+  if (!Array.isArray(appState.transfers)) appState.transfers = [];
+  const chem = document.getElementById('tChem').value;
+  const qty = parseFloat(document.getElementById('tQty').value) || 0;
+  const dest = document.getElementById('tDest').value.trim();
+  appState.transfers.push({
+    date: document.getElementById('tDate').value,
+    chemical: chem,
+    qty: qty,
+    dest: dest,
+    doc: document.getElementById('tDoc').value.trim(),
+    notes: document.getElementById('tNotes').value.trim()
+  });
+  document.getElementById('tQty').value = '';
+  document.getElementById('tDest').value = '';
+  document.getElementById('tDoc').value = '';
+  document.getElementById('tNotes').value = '';
+  saveState();
+  renderAll();
+  showAlert(`تم تسجيل تحويل ${qty} من "${chem}" إلى "${dest}" وخُصم من الرصيد دون التأثير على الاستهلاك.`);
+}
+
+function deleteTransfer(idx) {
+  if (confirm('هل تريد حذف حركة التحويل هذه؟')) {
+    appState.transfers.splice(idx, 1);
+    saveState();
+    renderAll();
+  }
+}
+
+function openPrintWindow(title, bodyHtml) {
+  const win = window.open('', '_blank', 'width=900,height=700');
+  if (!win) {
+    alert('يرجى السماح بالنوافذ المنبثقة (Pop-ups) في المتصفح لفتح تقرير الطباعة / PDF.');
+    return;
+  }
+  const todayStr = new Date().toISOString().split('T')[0];
+  win.document.write(`<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>${title}</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body { margin: 24px; color: #1e293b; background: #fff; }
+  .header { border-bottom: 3px solid #0f4c81; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { margin: 0; font-size: 1.2rem; color: #0f4c81; }
+  .header p { margin: 4px 0 0; font-size: 0.85rem; color: #475569; }
+  .meta { font-size: 0.85rem; text-align: left; color: #334155; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.88rem; }
+  th, td { border: 1px solid #94a3b8; padding: 8px 10px; text-align: center; }
+  th { background: #f1f5f9; color: #0f4c81; font-weight: 700; }
+  .summary-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px 16px; margin: 16px 0; }
+  .summary-box h3 { margin: 0 0 8px; font-size: 0.95rem; color: #0f4c81; }
+  .signatures { display: flex; justify-content: space-between; margin-top: 48px; text-align: center; font-size: 0.9rem; }
+  .sig-col { width: 30%; }
+  .sig-line { margin-top: 38px; border-top: 1px dashed #64748b; padding-top: 6px; font-weight: 700; }
+  .no-print { text-align: center; margin-bottom: 18px; }
+  .btn-print { background: #0f4c81; color: #fff; border: none; padding: 10px 22px; border-radius: 6px; cursor: pointer; font-size: 0.95rem; font-weight: 700; }
+  @media print {
+    .no-print { display: none; }
+    body { margin: 10px; }
+  }
+</style>
+</head>
+<body>
+  <div class="no-print">
+    <button class="btn-print" onclick="window.print()">🖨️ طباعة / حفظ كـ PDF</button>
+  </div>
+  <div class="header">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <img src="data:image/png;base64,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" alt="CFM Logo" style="height:60px;width:auto;object-fit:contain;flex-shrink:0;background:#fff;padding:2px 4px;border-radius:6px;">
+      <div>
+        <h1>CFM — CONTRACK FACILITIES MANAGEMENT</h1>
+        <p style="font-weight:700;color:#1e293b;margin-top:4px;">محطة تحلية مياه البحر بالكيلو 17 — العريش (100,000 م³/يوم)</p>
+      </div>
+    </div>
+    <div class="meta">
+      <div><strong>تاريخ الطباعة:</strong> ${todayStr}</div>
+      <div><strong>نوع التقرير:</strong> ${title}</div>
+    </div>
+  </div>
+  ${bodyHtml}
+  <div class="signatures">
+    <div class="sig-col">
+      <div>مسؤول المخازن / العهدة</div>
+      <div class="sig-line">التوقيع / الاسم</div>
+    </div>
+    <div class="sig-col">
+      <div>المستلم / مندوب المحطة</div>
+      <div class="sig-line">التوقيع / الاسم</div>
+    </div>
+    <div class="sig-col">
+      <div>مدير المحطة</div>
+      <div class="sig-line">م. إسلام الجندي</div>
+    </div>
+  </div>
+</body>
+</html>`);
+  win.document.close();
+}
+
+function openSelectTransfersModal() {
+  const allList = appState.transfers || [];
+  if (!allList.length) {
+    alert('لا توجد حركات تحويل مسجلة حالياً لتحديدها.');
+    return;
+  }
+  const uniqueChems = [...new Set(allList.map(t => t.chemical))];
+  const container = document.getElementById('printChemsCheckboxes');
+  container.innerHTML = uniqueChems.map((chem, idx) => {
+    const count = allList.filter(t => t.chemical === chem).length;
+    return `
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.9rem;font-weight:600;padding:4px 6px;border-radius:4px;background:#fff;border:1px solid #e2e8f0;">
+        <input type="checkbox" class="print-chem-cb" value="${chem}" checked style="width:16px;height:16px;accent-color:#7c3aed;">
+        <span style="flex:1;">${chem}</span>
+        <span style="font-size:0.78rem;color:var(--muted);">(${count} حركة)</span>
+      </label>
+    `;
+  }).join('');
+  document.getElementById('selectTransfersPrintModal').style.display = 'flex';
+}
+
+function closeSelectTransfersModal() {
+  document.getElementById('selectTransfersPrintModal').style.display = 'none';
+}
+
+function toggleAllPrintChems(checked) {
+  document.querySelectorAll('.print-chem-cb').forEach(cb => { cb.checked = checked; });
+}
+
+function printSelectedTransfersFromModal() {
+  const selected = [...document.querySelectorAll('.print-chem-cb:checked')].map(cb => cb.value);
+  if (!selected.length) {
+    alert('يرجى تحديد مادة واحدة على الأقل للطباعة.');
+    return;
+  }
+  closeSelectTransfersModal();
+  printTransfersReport(selected);
+}
+
+function printTransfersReport(customChems = null) {
+  const allList = appState.transfers || [];
+  if (!allList.length) {
+    alert('لا توجد حركات تحويل مسجلة لطباعتها.');
+    return;
+  }
+  const tFilterEl = document.getElementById('transferFilterChem');
+  const selectedChem = tFilterEl ? tFilterEl.value : 'ALL';
+
+  const chemsToPrint = Array.isArray(customChems)
+    ? customChems
+    : (selectedChem === 'ALL' ? [...new Set(allList.map(t => t.chemical))] : [selectedChem]);
+
+  let sectionsHtml = '';
+  chemsToPrint.forEach((chem, cIdx) => {
+    const list = allList.filter(t => t.chemical === chem);
+    if (!list.length) return;
+    const unitObj = appState.settings.find(s => s.name === chem);
+    const unit = unitObj ? unitObj.unit : 'kg';
+    let totalQty = 0;
+    let rowsHtml = '';
+    list.forEach((t, i) => {
+      totalQty += Number(t.qty || 0);
+      rowsHtml += `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${t.date || '-'}</td>
+          <td style="font-weight:700;">${fmt(t.qty, 1)} ${unit}</td>
+          <td>${t.dest || '-'}</td>
+          <td>${t.doc || '-'}</td>
+          <td>${t.notes || '-'}</td>
+        </tr>
+      `;
+    });
+
+    const pageBreakStyle = cIdx > 0 ? 'page-break-before: always; margin-top: 28px; padding-top: 18px; border-top: 2px dashed #cbd5e1;' : '';
+    sectionsHtml += `
+      <div style="${pageBreakStyle}">
+        <h2 style="text-align:center;color:#0f4c81;margin:0 0 6px;">تقرير التحويلات الصادرة — ${chem}</h2>
+        <p style="text-align:center;font-size:0.84rem;color:#475569;margin:0 0 14px;">الكميات المحولة خصماً من رصيد المخزون الفعلي بالمحطة دون احتسابها ضمن الاستهلاك اليومي.</p>
+        <table>
+          <thead>
+            <tr>
+              <th>م</th>
+              <th>التاريخ</th>
+              <th>الكمية المحولة</th>
+              <th>المحطة المستلمة</th>
+              <th>رقم الإذن</th>
+              <th>ملاحظات</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="summary-box">
+          <h3>إجمالي الكمية المحولة من (${chem}): <span style="color:#0f4c81;">${fmt(totalQty, 1)} ${unit}</span></h3>
+        </div>
+      </div>
+    `;
+  });
+
+  const reportTitle = chemsToPrint.length === 1
+    ? `تقرير تحويلات مادة: ${chemsToPrint[0]}`
+    : `تقارير تحويلات المواد المحددة (${chemsToPrint.length} مواد منفصلة)`;
+  openPrintWindow(reportTitle, sectionsHtml);
+}
+
+function printSingleTransfer(idx) {
+  const t = (appState.transfers || [])[idx];
+  if (!t) return;
+  const unitObj = appState.settings.find(s => s.name === t.chemical);
+  const unit = unitObj ? unitObj.unit : 'kg';
+  const body = `
+    <h2 style="text-align:center;color:#0f4c81;margin:0 0 16px;">إذن صرف وتحويل كيماويات لمحطة أخرى</h2>
+    <table>
+      <tbody>
+        <tr><th style="width:30%;text-align:right;">تاريخ التحويل</th><td style="text-align:right;font-weight:700;">${t.date || '-'}</td></tr>
+        <tr><th style="text-align:right;">رقم إذن الصرف / التحويل</th><td style="text-align:right;font-weight:700;">${t.doc || '-'}</td></tr>
+        <tr><th style="text-align:right;">المحطة المرسِلة</th><td style="text-align:right;">محطة تحلية مياه البحر بالكيلو 17 — العريش</td></tr>
+        <tr><th style="text-align:right;">المحطة المستلِمة</th><td style="text-align:right;font-weight:700;">${t.dest || '-'}</td></tr>
+        <tr><th style="text-align:right;">المادة الكيميائية / البند</th><td style="text-align:right;font-weight:700;">${t.chemical}</td></tr>
+        <tr><th style="text-align:right;">الكمية المحولة</th><td style="text-align:right;font-weight:700;font-size:1.05rem;">${fmt(t.qty, 1)} ${unit}</td></tr>
+        <tr><th style="text-align:right;">ملاحظات</th><td style="text-align:right;">${t.notes || '-'}</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.84rem;color:#475569;margin-top:12px;">ملاحظة: تُخصم الكمية المذكورة أعلاه من رصيد مخزون المحطة ولا تُحتسب ضمن الاستهلاك اليومي الفعلي.</p>
+  `;
+  openPrintWindow('إذن تحويل كيماويات', body);
+}
+
 function deleteReceipt(idx) {
   if (confirm('هل تريد حذف هذه التوريدة؟')) {
     appState.receipts.splice(idx, 1);
@@ -1266,16 +1640,27 @@ function exportFullExcel() {
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(recAoA), 'Receipts');
 
+  // Transfers Sheet
+  const trAoA = [
+    ['Transfers Out | تحويلات لمحطات أخرى'],
+    ['Date', 'Chemical', 'Quantity', 'Destination Station', 'Doc No', 'Notes']
+  ];
+  (appState.transfers || []).forEach(t => {
+    trAoA.push([t.date, t.chemical, t.qty, t.dest, t.doc, t.notes]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(trAoA), 'Transfers');
+
   // Ledger Sheet
   const ledAoA = [
     ['Stock Ledger | دفتر المخزون'],
-    ['Chemical', 'Unit', 'Opening Stock', 'Total Received', 'Total Consumed', 'Current Stock']
+    ['Chemical', 'Unit', 'Opening Stock', 'Total Received', 'Total Consumed', 'Total Transferred Out', 'Current Stock']
   ];
   appState.settings.forEach((s, idx) => {
     const key = getChemKey(s, idx);
     const rec = appState.receipts.filter(r => r.chemical === s.name).reduce((a,r) => a + r.qty, 0);
     const cons = appState.daily.reduce((a,r) => key === 'hypo' ? a + r.pre + r.post : a + (r[key]||0), 0);
-    ledAoA.push([s.name, s.unit, s.opening, rec, cons, s.opening + rec - cons]);
+    const trans = (appState.transfers || []).filter(t => t.chemical === s.name).reduce((a,t) => a + Number(t.qty || 0), 0);
+    ledAoA.push([s.name, s.unit, s.opening, rec, cons, trans, s.opening + rec - cons - trans]);
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ledAoA), 'Ledger');
 
@@ -1318,6 +1703,7 @@ function restoreJSON(ev) {
           settings: parsed.settings,
           daily: parsed.daily,
           receipts: parsed.receipts,
+          transfers: Array.isArray(parsed.transfers) ? parsed.transfers : [],
           orders: Array.isArray(parsed.orders) ? parsed.orders : []
         };
         saveState();
@@ -1340,6 +1726,7 @@ function resetToDefault() {
       settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
       daily: JSON.parse(JSON.stringify(DEFAULT_DAILY)),
       receipts: JSON.parse(JSON.stringify(DEFAULT_RECEIPTS)),
+      transfers: [],
       orders: []
     };
     renderAll();
@@ -1388,6 +1775,7 @@ renderAll();
         settings: stateObj.settings || [],
         daily: stateObj.daily || [],
         receipts: stateObj.receipts || [],
+        transfers: stateObj.transfers || [],
         orders: stateObj.orders || [],
         updatedAt: new Date().toISOString()
       });
@@ -1408,6 +1796,7 @@ renderAll();
           settings: data.settings,
           daily: data.daily,
           receipts: data.receipts,
+          transfers: Array.isArray(data.transfers) ? data.transfers : [],
           orders: Array.isArray(data.orders) ? data.orders : []
         };
         localStorage.setItem('km17_chem_app_v1', JSON.stringify(appState));
