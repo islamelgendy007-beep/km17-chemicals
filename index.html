@@ -407,6 +407,11 @@
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
         <h2 style="margin:0;">سجل التوريدات المستلمة (<span id="receiptsCountSpan">0</span> شحنة)</h2>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <label for="receiptFilterMonth" style="font-weight:700;font-size:0.84rem;color:#334155;">🗓️ الشهر:</label>
+          <select id="receiptFilterMonth" onchange="onReceiptMonthChange()" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-weight:600;font-size:0.84rem;">
+            <option value="">كل الشهور</option>
+          </select>
+
           <label for="receiptFilterFrom" style="font-weight:700;font-size:0.84rem;color:#334155;">📅 من تاريخ:</label>
           <input type="date" id="receiptFilterFrom" onchange="onReceiptDateFilterChange()" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:0.84rem;">
 
@@ -419,6 +424,7 @@
           </select>
 
           <button type="button" class="btn btn-secondary" style="padding:6px 10px;font-size:0.8rem;" onclick="resetReceiptFilters()">🔄 مسح الفلتر</button>
+          <button type="button" class="btn btn-info" onclick="printReceiptsReport()">🖨️ طباعة التوريدات</button>
         </div>
       </div>
       <div id="receiptFilterSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px;"></div>
@@ -1042,6 +1048,15 @@ function renderAll() {
   document.getElementById('dDate').value = getNextDateStr();
 
   // Receipts table: filter by date range first, dynamically populate only chemicals delivered in that period
+  const monthEl = document.getElementById('receiptFilterMonth');
+  if (monthEl) {
+    const prevMonth = monthEl.value;
+    const receiptMonths = [...new Set(appState.receipts.filter(r => r.date).map(r => r.date.slice(0, 7)))].sort().reverse();
+    if (prevMonth && !receiptMonths.includes(prevMonth)) receiptMonths.unshift(prevMonth);
+    monthEl.innerHTML = '<option value="">كل الشهور</option>' +
+      receiptMonths.map(m => `<option value="${m}">${printMonth(m)}</option>`).join('');
+    monthEl.value = prevMonth;
+  }
   const filterFrom = document.getElementById('receiptFilterFrom') ? document.getElementById('receiptFilterFrom').value : '';
   const filterTo = document.getElementById('receiptFilterTo') ? document.getElementById('receiptFilterTo').value : '';
   const chemSelectEl = document.getElementById('receiptFilterChem');
@@ -1291,12 +1306,28 @@ function deleteDaily(idx) {
   }
 }
 
+// اختيار شهر يملأ خانتي "من" و"إلى" بأول وآخر يوم فيه
+function onReceiptMonthChange() {
+  const month = document.getElementById('receiptFilterMonth').value;
+  let from = '', to = '';
+  if (month) {
+    const [y, m] = month.split('-').map(Number);
+    from = `${month}-01`;
+    to = `${month}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+  }
+  document.getElementById('receiptFilterFrom').value = from;
+  document.getElementById('receiptFilterTo').value = to;
+  renderAll();
+}
+
 function onReceiptDateFilterChange() {
+  document.getElementById('receiptFilterMonth').value = '';
   document.getElementById('receiptFilterChem').value = 'ALL';
   renderAll();
 }
 
 function resetReceiptFilters() {
+  document.getElementById('receiptFilterMonth').value = '';
   document.getElementById('receiptFilterChem').value = 'ALL';
   document.getElementById('receiptFilterFrom').value = '';
   document.getElementById('receiptFilterTo').value = '';
@@ -1389,6 +1420,10 @@ function printDate(value) {
   return `${Number(m[3])} ${months[Number(m[2]) - 1]} ${m[1]}`;
 }
 
+function printMonth(month) {
+  return printDate(month + '-01').replace(/^1 /, '');
+}
+
 function printUnit(unit) {
   const names = { kg: 'كجم', pcs: 'قطعة', l: 'لتر', ton: 'طن' };
   return names[String(unit || '').trim().toLowerCase()] || unit;
@@ -1439,6 +1474,7 @@ function openPrintWindow(title, bodyHtml, signatures = DEFAULT_SIGNATURES) {
   .letterhead .capacity { font-size: 9.5pt; color: var(--soft); }
 
   h2 { margin: 7mm 0 0; font-size: 18pt; font-weight: 700; line-height: 1.35; color: var(--navy); }
+  h3 { margin: 6mm 0 -2mm; font-size: 12pt; font-weight: 700; color: var(--navy); break-after: avoid; }
   .lead { margin: 1mm 0 0; color: var(--soft); font-size: 10pt; }
   .facts { display: flex; flex-wrap: wrap; gap: 2mm 12mm; margin: 4mm 0 5mm; }
   .facts dt { font-size: 9pt; color: var(--soft); }
@@ -1448,14 +1484,14 @@ function openPrintWindow(title, bodyHtml, signatures = DEFAULT_SIGNATURES) {
 
   .data { width: 100%; border-collapse: collapse; margin: 4mm 0; font-variant-numeric: tabular-nums; }
   .data th, .data td { padding: 1.45mm 2.5mm; text-align: center; border-bottom: .75pt solid var(--line); }
-  .data thead th { background: var(--navy); color: #fff; font-weight: 600; font-size: 10pt; border: 0; }
+  .data thead th { white-space: nowrap; background: var(--navy); color: #fff; font-weight: 600; font-size: 10pt; border: 0; }
   .data tbody th { background: var(--tint); font-weight: 600; text-align: right; width: 32%; }
   .data tbody th + td { text-align: right; font-weight: 600; }
   .data tr { break-inside: avoid; }
   .data tfoot { display: table-row-group; }
   .data tfoot td { background: var(--tint); font-weight: 700; border-top: 1.25pt solid var(--navy); }
   .data .name { text-align: right; font-weight: 600; }
-  .data .qty { font-weight: 700; font-size: 11.5pt; color: var(--navy); }
+  .data .qty { white-space: nowrap; font-weight: 700; font-size: 11.5pt; color: var(--navy); }
   .data .group td { background: var(--tint); text-align: right; font-weight: 700; color: var(--navy); font-size: 10pt; padding-block: 1mm; }
   .data .notes { border-right: .75pt solid var(--line); }
   .data.dense th, .data.dense td { padding-block: .75mm; font-size: 9.5pt; }
@@ -1737,6 +1773,82 @@ function printChemicalMonthlyReport(idx) {
   `;
 
   openPrintWindow(`تقرير استهلاك مادة: ${s.name} (${selectedMonth})`, body);
+}
+
+// طباعة التوريدات حسب الفلتر المختار في الشاشة (الشهر أو الفترة، والمادة)
+function printReceiptsReport() {
+  const month = document.getElementById('receiptFilterMonth').value;
+  const from = document.getElementById('receiptFilterFrom').value;
+  const to = document.getElementById('receiptFilterTo').value;
+  const chem = document.getElementById('receiptFilterChem').value;
+  const single = chem !== 'ALL';
+
+  const list = appState.receipts.filter(r => {
+    if (from && (!r.date || r.date < from)) return false;
+    if (to && (!r.date || r.date > to)) return false;
+    return !single || r.chemical === chem;
+  });
+  if (!list.length) {
+    alert('لا توجد توريدات في الفترة أو المادة المختارة.');
+    return;
+  }
+
+  let period = 'كل التوريدات المسجلة';
+  if (month) period = `شهر ${printMonth(month)}`;
+  else if (from && to) period = `من ${printDate(from)} إلى ${printDate(to)}`;
+  else if (from) period = `من ${printDate(from)}`;
+  else if (to) period = `حتى ${printDate(to)}`;
+
+  const unitOf = name => {
+    const s = appState.settings.find(x => x.name === name);
+    return printUnit(s ? s.unit : 'kg');
+  };
+  const qtyText = q => fmt(q, Number.isInteger(Number(q)) ? 0 : 1);
+  const sum = rows => rows.reduce((acc, r) => acc + Number(r.qty || 0), 0);
+
+  // الإجمالي لكل مادة على حدة حتى لا تُجمع وحدات مختلفة (كجم مع قطعة)
+  const names = appState.settings.map(s => s.name).filter(n => list.some(r => r.chemical === n));
+  list.forEach(r => { if (!names.includes(r.chemical)) names.push(r.chemical); });
+  const summaryHtml = single ? '' : `
+    <h3>الإجمالي لكل مادة</h3>
+    <table class="data dense">
+      <thead><tr><th style="width:6%;">م</th><th style="text-align:right;">المادة</th><th style="width:18%;">عدد الشحنات</th><th style="width:24%;">إجمالي الكمية</th><th style="width:12%;">الوحدة</th></tr></thead>
+      <tbody>${names.map((n, i) => {
+        const rows = list.filter(r => r.chemical === n);
+        return `<tr><td>${i + 1}</td><td class="name"><bdi>${n}</bdi></td><td>${rows.length}</td><td class="qty">${qtyText(sum(rows))}</td><td>${unitOf(n)}</td></tr>`;
+      }).join('')}</tbody>
+    </table>
+    <h3>تفاصيل الشحنات</h3>`;
+
+  const detailsHtml = `
+    <table class="data dense">
+      <thead><tr><th style="width:6%;">م</th><th style="width:19%;">تاريخ الاستلام</th>${single ? '' : '<th style="text-align:right;">المادة</th>'}<th>الكمية</th><th>المورد</th><th>رقم الإذن</th><th>ملاحظات</th></tr></thead>
+      <tbody>${list.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td style="white-space:nowrap;">${r.date ? printDate(r.date) : 'غير محدد'}</td>
+          ${single ? '' : `<td class="name"><bdi>${r.chemical}</bdi></td>`}
+          <td class="qty">${qtyText(r.qty)} ${unitOf(r.chemical)}</td>
+          <td>${r.supplier || '-'}</td>
+          <td>${r.dn || '-'}</td>
+          <td>${r.notes || '-'}</td>
+        </tr>`).join('')}</tbody>
+    </table>`;
+
+  const totalFact = single
+    ? `<div><dt>إجمالي الكمية الموردة</dt><dd>${qtyText(sum(list))} ${unitOf(chem)}</dd></div>`
+    : `<div><dt>عدد المواد</dt><dd>${names.length}</dd></div>`;
+
+  openPrintWindow(`تقرير التوريدات - ${single ? chem : 'كل المواد'} - ${period}`, `
+    <h2>${single ? `توريدات مادة: <bdi>${chem}</bdi>` : 'تقرير توريدات الكيماويات'}</h2>
+    <dl class="facts">
+      <div><dt>الفترة</dt><dd>${period}</dd></div>
+      <div><dt>عدد الشحنات</dt><dd>${list.length}</dd></div>
+      ${totalFact}
+    </dl>
+    ${summaryHtml}
+    ${detailsHtml}
+  `);
 }
 
 // طباعة جرد المخزون: الرصيد الحالي لكل المواد (بنفس معادلة لوحة المتابعة)
