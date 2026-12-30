@@ -170,7 +170,7 @@
   body.role-viewer label:has(#importDailyFile),
   body.role-viewer #restoreBackupFile,
   body.role-viewer label:has(#restoreBackupFile),
-  body.role-viewer button[onclick="resetToDefault()"] {
+  body.role-viewer button[onclick="backupJSON()"] {
     display: none !important;
   }
   body.role-viewer #tab-settings input {
@@ -218,7 +218,6 @@
       📂 استعادة نسخة احتياطية (.json)
       <input type="file" id="restoreBackupFile" accept=".json" style="display:none" onchange="restoreJSON(event)">
     </label>
-    <button class="btn btn-danger" onclick="resetToDefault()">🔄 استعادة بيانات 11 ديسمبر</button>
     <button class="btn btn-secondary" onclick="logoutApp()">🚪 تسجيل الخروج</button>
     </div>
   </div>
@@ -268,7 +267,10 @@
     </div>
 
     <div class="card">
-      <h2>موقف المخزون وحدود إعادة الطلب (Stock & Reorder Status)</h2>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;">
+        <h2 style="margin:0;">موقف المخزون وحدود إعادة الطلب (Stock & Reorder Status)</h2>
+        <button type="button" class="btn btn-info" onclick="printStockInventory()">🖨️ طباعة الجرد (الرصيد الحالي)</button>
+      </div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -658,7 +660,6 @@
         <button class="btn btn-success" onclick="saveSettings()">💾 حفظ الإعدادات</button>
       </div>
     </div>
-  </div>
     <div class="card admin-only" style="border-right:4px solid #0f4c81;">
       <h2>🔐 إدارة الأرقام السرية والصلاحيات (Admin Only)</h2>
       <div class="form-grid">
@@ -675,6 +676,8 @@
         </div>
       </div>
     </div>
+  </div>
+
   <!-- EDIT RECEIPT MODAL -->
   <div id="editReceiptModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:1000;align-items:center;justify-content:center;padding:16px;">
     <div style="background:#fff;border-radius:10px;max-width:500px;width:100%;padding:20px;box-shadow:0 10px 25px rgba(0,0,0,0.2);border:1px solid var(--border);">
@@ -1727,6 +1730,46 @@ function printChemicalMonthlyReport(idx) {
   openPrintWindow(`تقرير استهلاك مادة: ${s.name} (${selectedMonth})`, body);
 }
 
+// طباعة جرد المخزون: الرصيد الحالي لكل المواد (بنفس معادلة لوحة المتابعة)
+function printStockInventory() {
+  const lastDate = appState.daily.length
+    ? appState.daily.reduce((m, r) => (r.date > m ? r.date : m), '')
+    : '-';
+  const rowsHtml = appState.settings.map((s, idx) => {
+    const key = getChemKey(s, idx);
+    const received = appState.receipts
+      .filter(r => r.chemical === s.name)
+      .reduce((acc, r) => acc + Number(r.qty || 0), 0);
+    const consumed = appState.daily.reduce((acc, r) => key === 'hypo'
+      ? acc + Number(r.pre || 0) + Number(r.post || 0)
+      : acc + Number(r[key] || 0), 0);
+    const transferred = (appState.transfers || [])
+      .filter(t => t.chemical === s.name)
+      .reduce((acc, t) => acc + Number(t.qty || 0), 0);
+    const currentStock = Number(s.opening || 0) + received - consumed - transferred;
+    return `
+      <tr>
+        <td>${idx + 1}</td>
+        <td style="text-align:right;font-weight:700;"><bdi>${s.name}</bdi></td>
+        <td>${s.unit}</td>
+        <td style="font-weight:700;color:#0f4c81;"><bdi dir="ltr">${fmt(currentStock, 1)}</bdi></td>
+        <td></td>
+      </tr>
+    `;
+  }).join('');
+
+  openPrintWindow('جرد المخزون (الرصيد الحالي)', `
+    <h2 style="text-align:center;color:#0f4c81;margin:0 0 6px;">جرد مخزون الكيماويات — الرصيد الحالي</h2>
+    <p style="text-align:center;font-size:0.9rem;color:#475569;margin:0 0 16px;">الرصيد محسوب حتى آخر يوم استهلاك مسجل: <strong>${lastDate}</strong></p>
+    <table>
+      <thead>
+        <tr><th style="width:6%;">م</th><th>المادة / البند</th><th style="width:10%;">الوحدة</th><th style="width:20%;">الرصيد الحالي</th><th style="width:26%;">ملاحظات</th></tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `);
+}
+
 function deleteReceipt(idx) {
   if (confirm('هل تريد حذف هذه التوريدة؟')) {
     appState.receipts.splice(idx, 1);
@@ -1938,7 +1981,13 @@ function exportFullExcel() {
 }
 
 function backupJSON() {
-  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+  if (sessionStorage.getItem('km17_role') !== 'admin') {
+    showAlert('حفظ النسخة الاحتياطية متاح للمدير فقط.', 'warn');
+    return;
+  }
+  // الأرقام السرية لا تُحفظ داخل ملف النسخة الاحتياطية
+  const { auth, ...backupData } = appState;
+  const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `Km17_Chemicals_Backup_${new Date().toISOString().split('T')[0]}.json`;
@@ -1963,7 +2012,8 @@ function restoreJSON(ev) {
           daily: parsed.daily,
           receipts: parsed.receipts,
           transfers: Array.isArray(parsed.transfers) ? parsed.transfers : [],
-          orders: Array.isArray(parsed.orders) ? parsed.orders : []
+          orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+          auth: appState.auth // الإبقاء على الأرقام السرية الحالية عند الاستعادة
         };
         saveState();
         renderAll();
@@ -1975,22 +2025,6 @@ function restoreJSON(ev) {
     ev.target.value = '';
   };
   reader.readAsText(file);
-}
-
-function resetToDefault() {
-  if (confirm('هل أنت متأكد من استعادة البيانات الأساسية المدمجة حتى 11 ديسمبر 2026؟')) {
-    localStorage.removeItem('km17_chem_app_v1');
-    appState = {
-      avgWindow: DEFAULT_AVG_WINDOW,
-      settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
-      daily: JSON.parse(JSON.stringify(DEFAULT_DAILY)),
-      receipts: JSON.parse(JSON.stringify(DEFAULT_RECEIPTS)),
-      transfers: [],
-      orders: []
-    };
-    renderAll();
-    showAlert('تمت استعادة البيانات الأساسية حتى 11 ديسمبر 2026.', 'warn');
-  }
 }
 
 loadState();
